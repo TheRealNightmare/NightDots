@@ -1,0 +1,17 @@
+# NightDots — mako (temporary; AGS will take over notifications)
+font=JetBrainsMono Nerd Font 11
+background-color=#eff1f5f0
+text-color=#4c4f69
+border-color=#8839ef
+progress-color=over #ccd0da
+border-size=2
+border-radius=12
+padding=12
+margin=12
+width=360
+default-timeout=5000
+anchor=top-right
+
+[urgency=high]
+border-color=#fe640b
+default-timeout=0

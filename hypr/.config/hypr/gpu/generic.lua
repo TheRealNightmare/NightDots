@@ -1,0 +1,1 @@
+-- GPU: Intel / AMD / virtual GPU. Mesa works out of the box; nothing to set.

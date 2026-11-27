@@ -1,0 +1,3 @@
+# Extra packages installed only inside a VM (clipboard sharing, resize, guest agent)
+spice-vdagent
+qemu-guest-agent

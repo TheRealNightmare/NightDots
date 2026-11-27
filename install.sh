@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  NightDots installer — Arch Linux + Hyprland
+#
+#  ./install.sh                     auto-detect machine type and GPU
+#  ./install.sh --host desktop      force host: desktop | laptop | vm
+#  ./install.sh --gpu nvidia        force GPU:  nvidia | hybrid | amd | intel | none
+#  ./install.sh --no-packages       only link dotfiles, skip pacman/paru/drivers
+# ─────────────────────────────────────────────────────────────
+set -euo pipefail
+
+DOTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STOW_PKGS=(hypr kitty zsh starship ags nvim tmux mako rofi wallpapers)
+BACKUP_DIR="$HOME/.nightdots-backup/$(date +%Y%m%d-%H%M%S)"
+HYPR_DIR="$DOTS/hypr/.config/hypr"
+HOST=""
+GPU=""
+INSTALL_PACKAGES=1
+
+c_info=$'\e[1;35m'; c_ok=$'\e[1;32m'; c_warn=$'\e[1;33m'; c_err=$'\e[1;31m'; c_off=$'\e[0m'
+info() { printf '%s::%s %s\n' "$c_info" "$c_off" "$*"; }
+ok()   { printf '%s ✓%s %s\n' "$c_ok" "$c_off" "$*"; }
+warn() { printf '%s !%s %s\n' "$c_warn" "$c_off" "$*"; }
+die()  { printf '%s ✗%s %s\n' "$c_err" "$c_off" "$*" >&2; exit 1; }
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --host)        HOST="${2:-}"; shift 2 ;;
+        --gpu)         GPU="${2:-}"; shift 2 ;;
+        --no-packages) INSTALL_PACKAGES=0; shift ;;
+        -h|--help)     sed -n '2,10p' "$0"; exit 0 ;;
+        *)             die "Unknown option: $1" ;;
+    esac
+done
+
+# ── Checks ──────────────────────────────────────────────────
+[[ $EUID -eq 0 ]] && die "Run as your normal user, not root (sudo is used when needed)."
+[[ -f /etc/arch-release ]] || die "This installer is for Arch Linux."
+command -v lspci >/dev/null || sudo pacman -S --needed --noconfirm pciutils
+
+# ── Detect machine type ─────────────────────────────────────
+if [[ -z "$HOST" ]]; then
+    if [[ "$(systemd-detect-virt 2>/dev/null || true)" != "none" ]]; then
+        HOST=vm
+    elif compgen -G "/sys/class/power_supply/BAT*" >/dev/null; then
+        HOST=laptop
+    else
+        HOST=desktop
+    fi
+fi
+[[ -f "$HYPR_DIR/hosts/$HOST.lua" ]] || die "No host profile: hosts/$HOST.lua"
+
+# ── Detect GPU ──────────────────────────────────────────────
+if [[ -z "$GPU" ]]; then
+    gpus="$(lspci -nn | grep -Ei 'vga|3d|display' || true)"
+    has_nvidia=0; has_amd=0; has_intel=0
+    grep -qi 'nvidia' <<<"$gpus" && has_nvidia=1
+    grep -Eqi 'amd|ati|radeon' <<<"$gpus" && has_amd=1
+    grep -qi 'intel' <<<"$gpus" && has_intel=1
+
+    if [[ "$HOST" == vm ]]; then
+        GPU=none
+    elif (( has_nvidia && (has_intel || has_amd) )); then
+        GPU=hybrid
+    elif (( has_nvidia )); then
+        GPU=nvidia
+    elif (( has_amd )); then
+        GPU=amd
+    elif (( has_intel )); then
+        GPU=intel
+    else
+        GPU=none
+    fi
+fi
+case "$GPU" in nvidia|hybrid|amd|intel|none) ;; *) die "Unknown --gpu value: $GPU" ;; esac
+
+# Which gpu/*.lua profile Hyprland should load
+case "$GPU" in
+    nvidia) GPU_PROFILE=nvidia ;;
+    hybrid) GPU_PROFILE=hybrid ;;
+    *)      GPU_PROFILE=generic ;;
+esac
+
+info "Machine: $HOST   GPU: $GPU"
+
+read_list() { grep -vE '^\s*(#|$)' "$1" | awk '{print $1}'; }
+
+# ── Packages ────────────────────────────────────────────────
+if (( INSTALL_PACKAGES )); then
+    info "Installing official packages…"
+    mapfile -t pkgs < <(read_list "$DOTS/packages/pacman.txt")
+    sudo pacman -Syu --needed --noconfirm "${pkgs[@]}"
+
+    # ── GPU drivers ─────────────────────────────────────────
+    gpu_pkgs=()
+    case "$GPU" in
+        nvidia) mapfile -t gpu_pkgs < <(read_list "$DOTS/packages/gpu-nvidia.txt") ;;
+        hybrid)
+            mapfile -t gpu_pkgs < <(read_list "$DOTS/packages/gpu-nvidia.txt"; read_list "$DOTS/packages/gpu-hybrid.txt")
+            # plus the driver for the integrated GPU
+            if lspci | grep -Eqi 'vga.*(amd|ati|radeon)'; then
+                mapfile -t -O "${#gpu_pkgs[@]}" gpu_pkgs < <(read_list "$DOTS/packages/gpu-amd.txt")
+            else
+                mapfile -t -O "${#gpu_pkgs[@]}" gpu_pkgs < <(read_list "$DOTS/packages/gpu-intel.txt")
+            fi ;;
+        amd)    mapfile -t gpu_pkgs < <(read_list "$DOTS/packages/gpu-amd.txt") ;;
+        intel)  mapfile -t gpu_pkgs < <(read_list "$DOTS/packages/gpu-intel.txt") ;;
+    esac
+
+    if [[ "$GPU" == nvidia || "$GPU" == hybrid ]]; then
+        # DKMS needs headers for every installed kernel (linux, linux-lts, linux-zen…)
+        for k in $(pacman -Qq | grep -E '^linux(-lts|-zen|-hardened)?$'); do
+            gpu_pkgs+=("$k-headers")
+        done
+    fi
+
+    if (( ${#gpu_pkgs[@]} )); then
+        info "Installing GPU drivers: ${gpu_pkgs[*]}"
+        sudo pacman -S --needed --noconfirm "${gpu_pkgs[@]}"
+    fi
+
+    if [[ "$GPU" == nvidia || "$GPU" == hybrid ]]; then
+        info "Configuring NVIDIA kernel modesetting…"
+        printf 'options nvidia_drm modeset=1 fbdev=1\noptions nvidia NVreg_PreserveVideoMemoryAllocations=1\n' \
+            | sudo tee /etc/modprobe.d/nightdots-nvidia.conf >/dev/null
+        # Load the NVIDIA modules early (before the display starts)
+        if ! grep -Eq '^MODULES=\(.*nvidia_drm' /etc/mkinitcpio.conf; then
+            sudo sed -i -E 's/^MODULES=\((.*)\)/MODULES=(\1 nvidia nvidia_modeset nvidia_uvm nvidia_drm)/; s/\( +/(/' /etc/mkinitcpio.conf
+        fi
+        sudo mkinitcpio -P
+        sudo systemctl enable nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service 2>/dev/null || true
+        ok "NVIDIA set up (takes effect after reboot)"
+    fi
+
+    # ── AUR ─────────────────────────────────────────────────
+    if ! command -v paru >/dev/null; then
+        info "Installing paru (AUR helper)…"
+        tmp="$(mktemp -d)"
+        git clone --depth 1 https://aur.archlinux.org/paru-bin.git "$tmp/paru-bin"
+        (cd "$tmp/paru-bin" && makepkg -si --noconfirm)
+        rm -rf "$tmp"
+    fi
+
+    info "Installing AUR packages…"
+    mapfile -t aur < <(read_list "$DOTS/packages/aur.txt")
+    paru -S --needed --noconfirm "${aur[@]}" \
+        || warn "Some AUR packages failed — rerun later: paru -S --needed \$(grep -vE '^(#|$)' packages/aur.txt)"
+
+    if [[ "$HOST" == vm ]]; then
+        info "Installing VM guest tools…"
+        mapfile -t vmp < <(read_list "$DOTS/packages/vm.txt")
+        sudo pacman -S --needed --noconfirm "${vmp[@]}"
+        sudo systemctl enable --now qemu-guest-agent.service 2>/dev/null || true
+    fi
+    ok "Packages done"
+fi
+
+command -v stow >/dev/null || die "GNU stow is missing (sudo pacman -S stow)."
+
+# ── Back up files that would block stow ─────────────────────
+info "Checking for existing configs…"
+for pkg in "${STOW_PKGS[@]}"; do
+    while IFS= read -r -d '' src; do
+        rel="${src#"$DOTS/$pkg/"}"
+        target="$HOME/$rel"
+        if [[ -e "$target" && ! -L "$target" ]]; then
+            mkdir -p "$BACKUP_DIR/$(dirname "$rel")"
+            mv "$target" "$BACKUP_DIR/$rel"
+            warn "Backed up ~/$rel"
+        fi
+    done < <(find "$DOTS/$pkg" -type f -print0)
+done
+# An auto-generated hyprland.conf from a first launch is not used, move it aside
+if [[ -f "$HOME/.config/hypr/hyprland.conf" && ! -L "$HOME/.config/hypr/hyprland.conf" ]]; then
+    mkdir -p "$BACKUP_DIR/.config/hypr"
+    mv "$HOME/.config/hypr/hyprland.conf" "$BACKUP_DIR/.config/hypr/"
+    warn "Backed up old ~/.config/hypr/hyprland.conf"
+fi
+
+# ── Link dotfiles ───────────────────────────────────────────
+info "Linking dotfiles with stow…"
+stow --dir="$DOTS" --target="$HOME" --no-folding --restow "${STOW_PKGS[@]}"
+ln -sfn "hosts/$HOST.lua"       "$HOME/.config/hypr/host.lua"
+ln -sfn "gpu/$GPU_PROFILE.lua"  "$HOME/.config/hypr/gpu.lua"
+ok "Dotfiles linked (host.lua -> $HOST, gpu.lua -> $GPU_PROFILE)"
+
+# ── Shell ───────────────────────────────────────────────────
+if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "$(command -v zsh)" ]]; then
+    info "Setting zsh as your login shell…"
+    chsh -s "$(command -v zsh)" || warn "chsh failed — run: chsh -s \$(which zsh)"
+fi
+
+# ── Services ────────────────────────────────────────────────
+if (( INSTALL_PACKAGES )); then
+    info "Enabling services…"
+    sudo systemctl enable NetworkManager.service bluetooth.service 2>/dev/null || true
+    systemctl --user enable pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || true
+fi
+
+# ── SDDM login screen ───────────────────────────────────────
+if pacman -Qq sddm >/dev/null 2>&1; then
+    theme="$(find /usr/share/sddm/themes -maxdepth 1 -type d -iname 'catppuccin-latte*' -printf '%f\n' 2>/dev/null | sort | head -n1)"
+    if [[ -n "$theme" ]]; then
+        sed "s/CATPPUCCIN_THEME/$theme/" "$DOTS/system/sddm/nightdots.conf" \
+            | sudo install -Dm644 /dev/stdin /etc/sddm.conf.d/nightdots.conf
+        ok "SDDM theme: $theme"
+    else
+        warn "Catppuccin SDDM theme not found — SDDM will use its default theme"
+    fi
+    # Only enable SDDM if no other display manager is set up
+    if ! systemctl is-enabled display-manager.service >/dev/null 2>&1; then
+        sudo systemctl enable sddm.service
+        ok "SDDM enabled"
+    fi
+fi
+
+# ── GTK / app light theme ───────────────────────────────────
+if command -v gsettings >/dev/null; then
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface icon-theme 'Papirus' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface font-name 'Noto Sans 11' 2>/dev/null || true
+fi
+
+echo
+ok "NightDots installed. Reboot, pick Hyprland on the login screen, and press Super+Return for a terminal."
+[[ -d "$BACKUP_DIR" ]] && info "Your old configs are in $BACKUP_DIR"
+exit 0

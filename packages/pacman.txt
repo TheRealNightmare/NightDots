@@ -1,0 +1,88 @@
+# NightDots — official repo packages (one per line, # = comment)
+
+# Base tools
+mesa
+vulkan-icd-loader
+pciutils
+base-devel
+git
+stow
+curl
+wget
+unzip
+man-db
+
+# Hyprland + ecosystem
+hyprland
+hyprlock
+hypridle
+hyprpolkitagent
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+qt5-wayland
+qt6-wayland
+
+# Desktop pieces
+swaybg
+mako
+rofi
+grim
+slurp
+wl-clipboard
+cliphist
+brightnessctl
+playerctl
+libnotify
+
+# Audio / network / bluetooth
+pipewire
+pipewire-pulse
+wireplumber
+pavucontrol
+networkmanager
+network-manager-applet
+bluez
+bluez-utils
+blueman
+
+# Terminal + shell
+kitty
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+starship
+fzf
+zoxide
+eza
+bat
+ripgrep
+fd
+fastfetch
+btop
+
+# Editors / dev
+neovim
+tmux
+nodejs
+npm
+python
+
+# AGS build needs (sass compiles style.scss)
+dart-sass
+
+# Apps (Brave comes from the AUR list)
+thunar
+gvfs
+
+# Login screen
+sddm
+qt6-svg
+qt6-declarative
+
+# Fonts / icons / theme
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji
+noto-fonts-cjk
+papirus-icon-theme
+adw-gtk-theme

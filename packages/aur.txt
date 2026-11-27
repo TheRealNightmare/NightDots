@@ -1,0 +1,14 @@
+# NightDots — AUR packages (installed with paru)
+
+# AGS v3 + Astal libraries (Hyprland, WirePlumber, battery, tray, notifd, apps...)
+aylurs-gtk-shell-git
+libastal-meta
+
+# Catppuccin login screen
+catppuccin-sddm-theme-latte
+
+# Browser
+brave-bin
+
+# Editor (swap for cursor-bin if you prefer Cursor)
+visual-studio-code-bin

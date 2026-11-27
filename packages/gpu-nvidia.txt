@@ -1,0 +1,7 @@
+# Installed when an NVIDIA GPU is detected (RTX 20-series / GTX 16-series and newer).
+# Kernel headers for your kernel(s) are added automatically by install.sh.
+nvidia-open-dkms
+nvidia-utils
+nvidia-settings
+egl-wayland
+libva-nvidia-driver

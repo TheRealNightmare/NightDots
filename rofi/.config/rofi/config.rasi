@@ -1,0 +1,57 @@
+/* NightDots — rofi (temporary launcher until the AGS launcher is built) */
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    icon-theme: "Papirus";
+    display-drun: " ";
+    drun-display-format: "{name}";
+    font: "JetBrainsMono Nerd Font 12";
+}
+
+* {
+    bg: #eff1f5f0;
+    bg-alt: #ccd0da;
+    fg: #4c4f69;
+    accent: #8839ef;
+    muted: #9ca0b0;
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    width: 560px;
+    border: 2px;
+    border-color: @accent;
+    border-radius: 14px;
+    background-color: @bg;
+    padding: 14px;
+}
+
+inputbar {
+    children: [prompt, entry];
+    background-color: @bg-alt;
+    border-radius: 10px;
+    padding: 10px 12px;
+    spacing: 8px;
+}
+prompt { text-color: @accent; }
+entry { placeholder: "Search apps…"; placeholder-color: @muted; }
+
+listview {
+    lines: 8;
+    margin: 12px 0 0 0;
+    spacing: 4px;
+    scrollbar: false;
+}
+
+element {
+    padding: 8px 10px;
+    border-radius: 8px;
+    spacing: 10px;
+}
+element selected.normal {
+    background-color: @accent;
+    text-color: #eff1f5;
+}
+element-icon { size: 24px; }
+element-text { text-color: inherit; vertical-align: 0.5; }

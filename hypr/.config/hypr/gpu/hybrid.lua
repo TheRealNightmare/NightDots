@@ -1,0 +1,6 @@
+-- GPU: hybrid laptop (Intel/AMD integrated + NVIDIA).
+-- The desktop renders on the integrated GPU to save battery; NVIDIA
+-- drivers are still installed so you can offload apps with:
+--   prime-run <app>
+-- Nothing forced here on purpose. If the external monitor port is wired
+-- to the NVIDIA GPU and it stays black, see the README "Hybrid GPUs" note.

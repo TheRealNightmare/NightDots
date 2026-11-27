@@ -1,0 +1,2 @@
+# Extra for laptops with integrated + NVIDIA graphics (gives you `prime-run <app>`)
+nvidia-prime
