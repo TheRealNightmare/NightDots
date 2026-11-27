@@ -1,7 +1,7 @@
 # NightDots
 
 My Arch Linux + Hyprland rice: **Catppuccin Latte** (light) with a one-key switch to **Mocha** (dark), a full **AGS** shell, live **video wallpapers**, a custom **lock screen** and **login screen**, and Vim-style keybinds.
-One repo, three machines: **desktop**, **laptop**, **VM**. The installer detects the machine type and GPU, installs the right drivers, and tunes effects to the hardware.
+One repo for any machine: **desktop**, **laptop**, **VM**, one monitor or several. The installer detects the machine type and GPU and installs the right drivers. At login every monitor gets its best resolution, refresh rate and scale automatically.
 
 | Piece | Choice |
 |---|---|
@@ -82,6 +82,22 @@ The installer:
 
 Change apps at the top of `hypr/.config/hypr/modules/keybinds.lua`. Every bind has a description, which the cheatsheet shows.
 
+## Monitors (automatic)
+
+You don't configure monitors. At login, and whenever you plug in or remove one, `nightdots-monitors` picks for each screen:
+
+- **Resolution:** its native (largest) mode
+- **Refresh rate:** the highest available at that resolution (e.g. 165 Hz)
+- **Scale:** from the panel's real size, snapped to a value Hyprland accepts cleanly (1, 1.25, 1.5, 1.6, 2…), so text is sharp and there are no "invalid scale" warnings
+
+VMs and projectors without size information use their preferred mode at scale 1. The bar appears on every monitor, including ones plugged in later. Notifications and the volume pop-up appear on the monitor you're using.
+
+To see what it chose: `nightdots-monitors --print`. To override it, put your own rules in `~/.config/hypr/monitors-local.lua` (loaded last, not in git):
+
+```lua
+hl.monitor({ output = "DP-1", mode = "2560x1440@144", position = "0x0", scale = 1 })
+```
+
 ## Wallpapers (static + live)
 
 Put images (`png jpg webp gif`) or videos (`mp4 webm mkv mov`) in **`~/Pictures/Wallpapers`**. Then use the picker (`Super + Shift + W`) or:
@@ -119,7 +135,7 @@ Hyprland borders, the AGS shell, Kitty, tmux, hyprlock, the login screen, the de
 
 | Mode | What it does |
 |---|---|
-| **auto** (default) | `normal` on AC power, `saver` on battery; switches by itself |
+| **auto** (default) | `normal` on AC power, `saver` on battery or without a working GPU; switches by itself |
 | **normal** | Blur, shadows, animations, live wallpaper |
 | **saver** | No blur/shadows/animations, video wallpaper paused, power-saver profile |
 | **gaming** | Saver + no gaps or rounding, screen tearing allowed for games, performance profile |
@@ -130,19 +146,26 @@ Switch from quick settings (Performance tile), `Super + Shift + G` for gaming, o
 
 `nightdots-nightlight` warms the screen (4500 K) from sunset to sunrise at your location (sun times from wttr.in, refreshed daily). Modes are **auto / on / off**: use `Super + N` or the quick-settings tile. Set `NIGHTDOTS_NIGHT_TEMP` to change the warmth.
 
+## Robustness
+
+- Optional Hyprland settings go through `modules/safe.lua`. If a future Hyprland release renames an option, that one setting is skipped and noted in the Hyprland log; the rest of the config still loads.
+- Brave, Chromium and VS Code run natively on Wayland (`~/.config/*-flags.conf`), and X11 apps render at native resolution, so nothing is blurry on scaled screens.
+- The login screen centres on the primary monitor, gives every monitor its own background, and works with or without GPU effects.
+
 ## Layout
 
 ```
 NightDots/
 ├── hypr/.config/hypr/
 │   ├── hyprland.lua           # entry point
-│   ├── modules/               # colors, state, env, look (perf-aware), input, rules, keybinds, autostart
-│   ├── hosts/                 # desktop.lua, laptop.lua, vm.lua   (monitors, scaling)
+│   ├── modules/               # colors, state, safe, env, look (perf-aware), input, rules, keybinds, autostart
+│   ├── hosts/                 # desktop.lua, laptop.lua, vm.lua   (per-machine tweaks)
 │   ├── gpu/                   # nvidia.lua, hybrid.lua, generic.lua
 │   ├── hyprlock.conf          # colours from themes/hyprlock-{latte,mocha}.conf
 │   └── hypridle.conf
 ├── ags/.config/ags/           # app.ts, widget/*.tsx, lib/, data/emoji.tsv, style/ + latte/mocha.scss
-├── scripts/.local/bin/        # nightdots-{theme,wall,avatar,lockinfo,perf,nightlight,daemon,shot,record,brightness}
+├── scripts/.local/bin/        # nightdots-{monitors,theme,wall,avatar,lockinfo,perf,nightlight,daemon,shot,record,brightness}
+├── apps/.config/              # Wayland flags for Brave, Chromium, VS Code
 ├── kitty/  zsh/  starship/  tmux/  nvim/  wallpapers/
 ├── system/sddm/               # NightDots login theme (QML) + SDDM config, copied to /usr/share and /etc
 ├── packages/                  # pacman.txt, aur.txt, gpu-*.txt, vm.txt

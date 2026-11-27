@@ -1,5 +1,7 @@
 -- Keyboard, mouse and touchpad.
-hl.config({
+local safe = require("modules/safe")
+
+safe.config({
     input = {
         kb_layout = "us",
         kb_variant = "",

@@ -9,7 +9,8 @@ import { CACHE, readText, fileExists } from "../lib/util"
 // Volume / brightness pop-up at the bottom of the screen.
 // Volume is watched directly; brightness comes from nightdots-brightness,
 // which writes "brightness <pct>" to ~/.cache/nightdots/osd.
-export default function OSD(gdkmonitor: Gdk.Monitor) {
+// No fixed monitor: shows on the monitor you are using.
+export default function OSD() {
   const [visible, setVisible] = createState(false)
   const [icon, setIcon] = createState("audio-volume-high-symbolic")
   const [level, setLevel] = createState(0)
@@ -48,7 +49,6 @@ export default function OSD(gdkmonitor: Gdk.Monitor) {
       name="osd"
       namespace="osd"
       class="OSD"
-      gdkmonitor={gdkmonitor}
       visible={visible}
       anchor={BOTTOM}
       marginBottom={120}

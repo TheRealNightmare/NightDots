@@ -60,7 +60,8 @@ export function Card({ n }: { n: AstalNotifd.Notification }) {
 }
 
 // Notification popups in the top-right corner (replaces mako).
-export default function Notifications(gdkmonitor: Gdk.Monitor) {
+// No fixed monitor: popups appear on the monitor you are using.
+export default function Notifications() {
   const notifd = AstalNotifd.get_default()
   const [list, setList] = createState<AstalNotifd.Notification[]>([])
 
@@ -88,7 +89,6 @@ export default function Notifications(gdkmonitor: Gdk.Monitor) {
       name="notifications"
       namespace="notifications"
       class="Notifications"
-      gdkmonitor={gdkmonitor}
       visible={list.as((ns) => ns.length > 0)}
       anchor={TOP | RIGHT}
       exclusivity={Astal.Exclusivity.NORMAL}

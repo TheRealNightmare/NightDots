@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
 #  nightdots-daemon — tiny background loop started by Hyprland.
+#  Every few seconds: re-tune monitors when one is plugged in/out.
 #  Every 30 s: switch performance mode on AC/battery changes (when
 #  set to auto) and turn the night light on/off at sunset/sunrise.
 #  Uses ~0 CPU; only acts when something changes.
@@ -16,8 +17,14 @@ flock -n 9 || exit 0
 # Fresh session: force the first apply
 rm -f "$ND_CONFIG/perf-active" "$ND_CONFIG/nightlight-active"
 
+tick=0
 while true; do
-    "$HOME/.local/bin/nightdots-perf" apply --quiet >/dev/null 2>&1
-    "$HOME/.local/bin/nightdots-nightlight" apply --quiet >/dev/null 2>&1
-    sleep 30
+    # Monitor hotplug: cheap check every 5 s (one hyprctl call)
+    "$HOME/.local/bin/nightdots-monitors" --watch >/dev/null 2>&1
+    if (( tick % 6 == 0 )); then
+        "$HOME/.local/bin/nightdots-perf" apply --quiet >/dev/null 2>&1
+        "$HOME/.local/bin/nightdots-nightlight" apply --quiet >/dev/null 2>&1
+    fi
+    tick=$((tick + 1))
+    sleep 5
 done

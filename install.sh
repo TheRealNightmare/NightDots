@@ -10,7 +10,7 @@
 set -euo pipefail
 
 DOTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STOW_PKGS=(hypr kitty zsh starship ags nvim tmux wallpapers scripts)
+STOW_PKGS=(hypr kitty zsh starship ags nvim tmux wallpapers scripts apps)
 BACKUP_DIR="$HOME/.nightdots-backup/$(date +%Y%m%d-%H%M%S)"
 HYPR_DIR="$DOTS/hypr/.config/hypr"
 HOST=""

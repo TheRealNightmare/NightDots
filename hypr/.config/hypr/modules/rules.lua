@@ -1,7 +1,9 @@
+local safe = require("modules/safe")
+
 -- Window and layer rules.
 
 -- Ignore apps that try to maximize themselves.
-hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
+safe.call(hl.window_rule, { name = "suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
 
 -- Small utility windows float.
 local floaters = {
@@ -12,18 +14,18 @@ local floaters = {
     "^(xdg-desktop-portal-gtk)$",
 }
 for i, class in ipairs(floaters) do
-    hl.window_rule({ name = "float-" .. i, match = { class = class }, float = true })
+    safe.call(hl.window_rule, { name = "float-" .. i, match = { class = class }, float = true })
 end
 
-hl.window_rule({ name = "float-pip", match = { title = "^(Picture-in-Picture)$" }, float = true })
+safe.call(hl.window_rule, { name = "float-pip", match = { title = "^(Picture-in-Picture)$" }, float = true })
 
 -- Blur behind every AGS window.
 local ags_layers = { "bar", "launcher", "notifications", "quicksettings", "overview",
                      "cheatsheet", "emoji", "clipboard", "wallpapers", "osd" }
 for _, ns in ipairs(ags_layers) do
-    hl.layer_rule({ name = "blur-" .. ns, match = { namespace = "^(" .. ns .. ")$" }, blur = true })
+    safe.call(hl.layer_rule, { name = "blur-" .. ns, match = { namespace = "^(" .. ns .. ")$" }, blur = true })
 end
 
 -- Video wallpaper (mpvpaper) and games: never steal focus, no animation on the wallpaper layer
-hl.layer_rule({ name = "wallpaper-no-anim", match = { namespace = "^(mpvpaper|awww-daemon.*)$" }, no_anim = true })
-hl.window_rule({ name = "games-immediate", match = { class = "^(steam_app_.*|gamescope)$" }, immediate = true })
+safe.call(hl.layer_rule, { name = "wallpaper-no-anim", match = { namespace = "^(mpvpaper|awww-daemon.*)$" }, no_anim = true })
+safe.call(hl.window_rule, { name = "games-immediate", match = { class = "^(steam_app_.*|gamescope)$" }, immediate = true })

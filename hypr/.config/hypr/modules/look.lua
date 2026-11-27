@@ -4,12 +4,13 @@
 --   saver   no blur / shadows / animations (battery)
 --   gaming  saver + no gaps / rounding, tearing allowed
 local c = require("modules/colors")
+local safe = require("modules/safe")
 local perf = require("modules/state").read("perf-active", "normal")
 
 local light  = perf ~= "normal"
 local gaming = perf == "gaming"
 
-hl.config({
+safe.config({
     general = {
         gaps_in = gaming and 0 or 5,
         gaps_out = gaming and 0 or 12,
@@ -53,16 +54,16 @@ hl.config({
 })
 
 -- Animation curves
-hl.curve("smooth",  { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
-hl.curve("snappy",  { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
-hl.curve("linear",  { type = "bezier", points = { {0, 0}, {1, 1} } })
-hl.curve("springy", { type = "spring", mass = 1, stiffness = 238.12, damping = 24.21 })
+safe.call(hl.curve, "smooth",  { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
+safe.call(hl.curve, "snappy",  { type = "bezier", points = { {0.05, 0.9}, {0.1, 1.05} } })
+safe.call(hl.curve, "linear",  { type = "bezier", points = { {0, 0}, {1, 1} } })
+safe.call(hl.curve, "springy", { type = "spring", mass = 1, stiffness = 238.12, damping = 24.21 })
 
-hl.animation({ leaf = "windowsIn",   enabled = true, speed = 4,  spring = "springy", style = "popin 85%" })
-hl.animation({ leaf = "windowsOut",  enabled = true, speed = 3,  bezier = "smooth",  style = "popin 85%" })
-hl.animation({ leaf = "windowsMove", enabled = true, speed = 4,  spring = "springy" })
-hl.animation({ leaf = "border",      enabled = true, speed = 6,  bezier = "smooth" })
-hl.animation({ leaf = "fade",        enabled = true, speed = 4,  bezier = "smooth" })
-hl.animation({ leaf = "layers",      enabled = true, speed = 3,  bezier = "snappy",  style = "slide" })
-hl.animation({ leaf = "workspaces",  enabled = true, speed = 4,  bezier = "smooth",  style = "slide" })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "smooth", style = "slidevert" })
+safe.call(hl.animation, { leaf = "windowsIn",   enabled = true, speed = 4,  spring = "springy", style = "popin 85%" })
+safe.call(hl.animation, { leaf = "windowsOut",  enabled = true, speed = 3,  bezier = "smooth",  style = "popin 85%" })
+safe.call(hl.animation, { leaf = "windowsMove", enabled = true, speed = 4,  spring = "springy" })
+safe.call(hl.animation, { leaf = "border",      enabled = true, speed = 6,  bezier = "smooth" })
+safe.call(hl.animation, { leaf = "fade",        enabled = true, speed = 4,  bezier = "smooth" })
+safe.call(hl.animation, { leaf = "layers",      enabled = true, speed = 3,  bezier = "snappy",  style = "slide" })
+safe.call(hl.animation, { leaf = "workspaces",  enabled = true, speed = 4,  bezier = "smooth",  style = "slide" })
+safe.call(hl.animation, { leaf = "specialWorkspace", enabled = true, speed = 4, bezier = "smooth", style = "slidevert" })

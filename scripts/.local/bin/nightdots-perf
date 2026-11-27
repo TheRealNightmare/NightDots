@@ -2,7 +2,7 @@
 # ─────────────────────────────────────────────────────────────
 #  nightdots-perf — performance modes
 #
-#  auto     normal on AC power, saver on battery        (default)
+#  auto     normal on AC power, saver on battery or without a GPU  (default)
 #  normal   full effects: blur, shadows, animations, live wallpaper
 #  saver    no blur/shadows/animations, video wallpaper paused, power-saver profile
 #  gaming   saver + no gaps/rounding, screen tearing allowed, performance profile
@@ -19,7 +19,8 @@ quiet=0
 resolve() {
     local m; m="$(nd_get perf auto)"
     if [[ "$m" == auto ]]; then
-        nd_on_battery && echo saver || echo normal
+        # No GPU render node = software rendering: effects would stutter
+        if nd_on_battery || ! compgen -G "/dev/dri/renderD*" >/dev/null; then echo saver; else echo normal; fi
     else
         echo "$m"
     fi

@@ -1,5 +1,6 @@
 -- Programs started once when Hyprland launches.
 hl.on("hyprland.start", function()
+    hl.exec_cmd("nightdots-monitors")                       -- best resolution / refresh / scale
     hl.exec_cmd("awww-daemon")
     hl.exec_cmd("sleep 0.5 && nightdots-wall restore")      -- image or video wallpaper
     hl.exec_cmd("ags run")                                  -- bar, launcher, notifications, panels
