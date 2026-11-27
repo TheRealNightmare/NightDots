@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# nightdots-ags start|restart|quit — run the AGS shell with settings that suit
+# this hardware. In ultralight mode (or without a GPU) GTK draws with its CPU
+# renderer, which is smoother than emulating OpenGL in software.
+set -uo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+start() {
+    if [[ "$(nd_get perf-active normal)" == ultralight ]] ||
+       "$HOME/.local/bin/nightdots-hwinfo" 2>/dev/null | grep -q '^ND_GPU_CLASS=software'; then
+        export GSK_RENDERER=cairo
+    fi
+    setsid -f ags run >/dev/null 2>&1
+}
+
+case "${1:-start}" in
+    start)   pgrep -f 'ags run' >/dev/null || start ;;
+    restart) ags quit >/dev/null 2>&1; sleep 0.4; start ;;
+    quit)    ags quit >/dev/null 2>&1 ;;
+    *) echo "usage: nightdots-ags start|restart|quit" >&2; exit 1 ;;
+esac

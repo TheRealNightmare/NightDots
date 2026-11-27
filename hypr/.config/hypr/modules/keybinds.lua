@@ -41,7 +41,7 @@ sup("CTRL + W",     "Random wallpaper",         exec("nightdots-wall random"))
 sup("SHIFT + T",    "Light / dark theme",       exec("nightdots-theme toggle"))
 sup("N",            "Night light: auto/on/off", exec("nightdots-nightlight cycle"))
 sup("SHIFT + G",    "Gaming mode on/off",       exec("nightdots-perf gaming"))
-sup("SHIFT + R",    "Restart AGS",              exec("ags quit; ags run"))
+sup("SHIFT + R",    "Restart AGS",              exec("nightdots-ags restart"))
 sup("Escape",       "Lock screen",              exec("loginctl lock-session"))
 
 -- ── Screenshots & recording ───────────────────────────────────

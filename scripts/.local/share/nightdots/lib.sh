@@ -25,7 +25,7 @@ nd_notify() {  # nd_notify <title> <body> [icon]
 
 nd_on_battery() {  # true when a battery exists and no AC adapter is online
     local ps online=0 has_bat=0
-    for ps in /sys/class/power_supply/*; do
+    for ps in "${ND_SYSFS:-/sys}"/class/power_supply/*; do
         [[ -r "$ps/type" ]] || continue
         case "$(cat "$ps/type")" in
             Mains|USB) [[ "$(cat "$ps/online" 2>/dev/null)" == 1 ]] && online=1 ;;

@@ -1,3 +1,2 @@
-# Installed when an Intel GPU is detected
+# Installed when an Intel GPU is detected (the right VA-API driver — new or old Intel — is added by install.sh)
 vulkan-intel
-intel-media-driver

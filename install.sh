@@ -6,6 +6,7 @@
 #  ./install.sh --host desktop      force host: desktop | laptop | vm
 #  ./install.sh --gpu nvidia        force GPU:  nvidia | hybrid | amd | intel | none
 #  ./install.sh --no-packages       only link dotfiles, skip pacman/paru/drivers
+#  ./install.sh --full              also install heavy extras on low-RAM machines (VS Code)
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -16,6 +17,7 @@ HYPR_DIR="$DOTS/hypr/.config/hypr"
 HOST=""
 GPU=""
 INSTALL_PACKAGES=1
+FULL=0
 
 c_info=$'\e[1;35m'; c_ok=$'\e[1;32m'; c_warn=$'\e[1;33m'; c_err=$'\e[1;31m'; c_off=$'\e[0m'
 info() { printf '%s::%s %s\n' "$c_info" "$c_off" "$*"; }
@@ -28,7 +30,8 @@ while [[ $# -gt 0 ]]; do
         --host)        HOST="${2:-}"; shift 2 ;;
         --gpu)         GPU="${2:-}"; shift 2 ;;
         --no-packages) INSTALL_PACKAGES=0; shift ;;
-        -h|--help)     sed -n '2,10p' "$0"; exit 0 ;;
+        --full)        FULL=1; shift ;;
+        -h|--help)     sed -n '2,11p' "$0"; exit 0 ;;
         *)             die "Unknown option: $1" ;;
     esac
 done
@@ -37,6 +40,11 @@ done
 [[ $EUID -eq 0 ]] && die "Run as your normal user, not root (sudo is used when needed)."
 [[ -f /etc/arch-release ]] || die "This installer is for Arch Linux."
 command -v lspci >/dev/null || sudo pacman -S --needed --noconfirm pciutils
+
+# ── Hardware profile (GPU class, RAM, video-decode driver) ──
+eval "$("$DOTS/scripts/.local/bin/nightdots-hwinfo" --refresh)"
+LOW_RAM=0
+(( ND_RAM_GB > 0 && ND_RAM_GB <= 4 )) && LOW_RAM=1
 
 # ── Detect machine type ─────────────────────────────────────
 if [[ -z "$HOST" ]]; then
@@ -85,11 +93,28 @@ info "Machine: $HOST   GPU: $GPU"
 
 read_list() { grep -vE '^\s*(#|$)' "$1" | awk '{print $1}'; }
 
+# Install only packages that exist in the repos. Arch renames/merges packages
+# over time; one missing name must not abort the whole install.
+declare -A REPO=()
+pac_install() {
+    local avail=() missing=() p
+    for p in "$@"; do
+        if [[ -n "${REPO[$p]:-}" ]]; then avail+=("$p"); else missing+=("$p"); fi
+    done
+    (( ${#missing[@]} )) && warn "Not in the repos, skipped: ${missing[*]}"
+    (( ${#avail[@]} )) && sudo pacman -S --needed --noconfirm "${avail[@]}"
+    return 0
+}
+
 # ── Packages ────────────────────────────────────────────────
 if (( INSTALL_PACKAGES )); then
+    info "Updating the system…"
+    sudo pacman -Syu --noconfirm
+    while read -r p; do REPO[$p]=1; done < <(pacman -Slq)
+
     info "Installing official packages…"
     mapfile -t pkgs < <(read_list "$DOTS/packages/pacman.txt")
-    sudo pacman -Syu --needed --noconfirm "${pkgs[@]}"
+    pac_install "${pkgs[@]}"
 
     # ── System tweaks (safe on every machine) ───────────────
     info "Applying system tweaks…"
@@ -113,6 +138,12 @@ if (( INSTALL_PACKAGES )); then
         intel)  mapfile -t gpu_pkgs < <(read_list "$DOTS/packages/gpu-intel.txt") ;;
     esac
 
+    # Hardware video decoding (live wallpapers, browsers): newer vs older Intel
+    case "$ND_INTEL_VA" in
+        iHD)  gpu_pkgs+=(intel-media-driver) ;;
+        i965) gpu_pkgs+=(libva-intel-driver) ;;
+    esac
+
     if [[ "$GPU" == nvidia || "$GPU" == hybrid ]]; then
         # DKMS needs headers for every installed kernel (linux, linux-lts, linux-zen…)
         for k in $(pacman -Qq | grep -E '^linux(-lts|-zen|-hardened)?$'); do
@@ -122,7 +153,7 @@ if (( INSTALL_PACKAGES )); then
 
     if (( ${#gpu_pkgs[@]} )); then
         info "Installing GPU drivers: ${gpu_pkgs[*]}"
-        sudo pacman -S --needed --noconfirm "${gpu_pkgs[@]}"
+        pac_install "${gpu_pkgs[@]}"
     fi
 
     if [[ "$GPU" == nvidia || "$GPU" == hybrid ]]; then
@@ -147,8 +178,28 @@ if (( INSTALL_PACKAGES )); then
         rm -rf "$tmp"
     fi
 
+    # ── Low-RAM tuning (≤ 4 GB) ──────────────────────────────
+    if (( LOW_RAM )); then
+        info "Low RAM (${ND_RAM_GB} GB): enabling compressed RAM swap (zram)…"
+        pac_install zram-generator
+        if [[ ! -f /etc/systemd/zram-generator.conf ]]; then
+            printf '[zram0]\nzram-size = ram\ncompression-algorithm = zstd\n' | sudo tee /etc/systemd/zram-generator.conf >/dev/null
+        fi
+        # Recommended kernel settings for zram (Arch wiki)
+        printf 'vm.swappiness = 180\nvm.watermark_boost_factor = 0\nvm.watermark_scale_factor = 125\nvm.page-cluster = 0\n' \
+            | sudo tee /etc/sysctl.d/99-nightdots-zram.conf >/dev/null
+        sudo systemctl daemon-reload
+        sudo systemctl start systemd-zram-setup@zram0.service 2>/dev/null || true
+        sudo sysctl --system >/dev/null 2>&1 || true
+        ok "zram enabled"
+    fi
+
     info "Installing AUR packages…"
     mapfile -t aur < <(read_list "$DOTS/packages/aur.txt")
+    if (( LOW_RAM && ! FULL )); then
+        mapfile -t aur < <(printf '%s\n' "${aur[@]}" | grep -vx 'visual-studio-code-bin')
+        warn "Low RAM: skipping VS Code (install later with: paru -S visual-studio-code-bin, or rerun with --full)"
+    fi
     paru -S --needed --noconfirm "${aur[@]}" \
         || warn "Some AUR packages failed — rerun later: paru -S --needed \$(grep -vE '^(#|$)' packages/aur.txt)"
 
@@ -162,7 +213,7 @@ if (( INSTALL_PACKAGES )); then
     if [[ "$HOST" == vm ]]; then
         info "Installing VM guest tools…"
         mapfile -t vmp < <(read_list "$DOTS/packages/vm.txt")
-        sudo pacman -S --needed --noconfirm "${vmp[@]}"
+        pac_install "${vmp[@]}"
         sudo systemctl enable --now qemu-guest-agent.service 2>/dev/null || true
     fi
     ok "Packages done"
@@ -236,6 +287,16 @@ if pacman -Qq sddm >/dev/null 2>&1; then
     fi
 fi
 
+# Login screen without a GPU: use Qt's CPU renderer (rerun the installer after enabling 3D in a VM)
+if [[ -d /etc/sddm.conf.d ]]; then
+    if [[ "$ND_GPU_CLASS" == software ]]; then
+        printf '[General]\nGreeterEnvironment=QT_QUICK_BACKEND=software\n' | sudo tee /etc/sddm.conf.d/nightdots-software.conf >/dev/null
+        ok "Login screen set to software rendering (no GPU detected)"
+    else
+        sudo rm -f /etc/sddm.conf.d/nightdots-software.conf
+    fi
+fi
+
 # ── Folders, avatar, wallpaper, theme ───────────────────────
 command -v xdg-user-dirs-update >/dev/null && xdg-user-dirs-update
 mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/Pictures/Screenshots" "$HOME/Videos/Recordings"
@@ -256,6 +317,11 @@ if command -v gsettings >/dev/null; then
     gsettings set org.gnome.desktop.interface font-hinting 'slight' 2>/dev/null || true
 fi
 
+echo
+info "Hardware summary"
+"$DOTS/scripts/.local/bin/nightdots-hwinfo" --summary
+printf '  Profile   machine: %s, GPU drivers: %s, Hyprland GPU profile: %s\n' "$HOST" "$GPU" "$GPU_PROFILE"
+(( LOW_RAM )) && printf '  Low RAM   zram swap enabled%s\n' "$( (( FULL )) || echo ', VS Code skipped (use --full to include)')"
 echo
 ok "NightDots installed. Reboot, pick Hyprland on the login screen, and press Super+Return for a terminal."
 [[ -d "$BACKUP_DIR" ]] && info "Your old configs are in $BACKUP_DIR"

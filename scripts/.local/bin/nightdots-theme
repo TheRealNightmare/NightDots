@@ -77,11 +77,7 @@ pgrep -x tmux  >/dev/null && tmux source-file ~/.config/tmux/tmux.conf 2>/dev/nu
 if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
     hyprctl reload >/dev/null 2>&1 || true                          # border colours, shadows
 
-    if pgrep -f 'ags run' >/dev/null || pgrep -x gjs >/dev/null; then
-        ags quit >/dev/null 2>&1 || true
-        sleep 0.3
-    fi
-    setsid -f ags run >/dev/null 2>&1
+    "$HOME/.local/bin/nightdots-ags" restart
     sleep 1
     command -v notify-send >/dev/null &&
         notify-send -a NightDots -i preferences-desktop-theme \

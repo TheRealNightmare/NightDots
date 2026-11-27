@@ -42,6 +42,7 @@ The installer:
 ```bash
 ./install.sh --host desktop --gpu nvidia   # override detection
 ./install.sh --no-packages                 # only re-link dotfiles
+./install.sh --full                        # include heavy extras on low-RAM machines
 ```
 
 ## Keybinds
@@ -153,16 +154,36 @@ nightdots-theme latte      # light
 
 Hyprland borders, the AGS shell, Kitty, tmux, hyprlock, the login screen, the default wallpaper and GTK apps switch right away. The starship prompt and Neovim pick it up in the next terminal you open.
 
-## Performance modes
+## Any hardware: dedicated GPU, integrated graphics, or none
 
-| Mode | What it does |
+`nightdots-hwinfo` detects what the machine has, and the performance tier follows it:
+
+| Hardware | Examples | Default tier |
+|---|---|---|
+| Dedicated GPU | NVIDIA, Radeon RX, Intel Arc A/B | **normal** |
+| Strong integrated graphics | Intel Iris Xe / Arc iGPU, Radeon 680M/780M/880M/890M | **normal** |
+| Weaker integrated graphics | Intel UHD/HD (older), Radeon Vega 3/6/8 | **lite** |
+| VM with 3D acceleration | virtio-gpu (virgl), VMware | **lite** |
+| No GPU acceleration | old PCs, VMs without 3D | **ultralight** |
+| Any of the above with ≤ 4 GB RAM | | at most **lite** |
+
+| Tier | What it does |
 |---|---|
-| **auto** (default) | `normal` on AC power, `saver` on battery or without a working GPU; switches by itself |
+| **auto** (default) | The tier from the table above, and `saver` on battery |
 | **normal** | Blur, shadows, animations, live wallpaper |
+| **lite** | One light blur pass, no shadows; animations and live wallpaper stay |
 | **saver** | No blur/shadows/animations, video wallpaper paused, power-saver profile |
+| **ultralight** | Saver + static wallpaper (video never starts) + CPU-friendly shell rendering |
 | **gaming** | Saver + no gaps or rounding, screen tearing allowed for games, performance profile |
 
-Switch from quick settings (Performance tile), `Super + Shift + G` for gaming, or `nightdots-perf set <mode>`.
+Override per machine from quick settings (Performance tile cycles auto → normal → lite → saver → ultralight → gaming), `Super + Shift + G` for gaming, or `nightdots-perf set <tier>`. Run `nightdots-hwinfo --summary` to see what was detected.
+
+The installer also:
+- picks the right **hardware video decoding** driver: `intel-media-driver` for Broadwell (2015) and newer Intel, `libva-intel-driver` for older Intel, Mesa for AMD, `libva-nvidia-driver` for NVIDIA;
+- sets the **login screen** to Qt's CPU renderer when there's no GPU;
+- on **≤ 4 GB RAM** enables compressed RAM swap (zram) with tuned kernel settings and skips VS Code (`--full` to include it);
+- **skips packages that no longer exist** in the repos instead of failing;
+- prints a **hardware summary** at the end.
 
 ## Night light
 
@@ -186,7 +207,7 @@ NightDots/
 │   ├── hyprlock.conf          # colours from themes/hyprlock-{latte,mocha}.conf
 │   └── hypridle.conf
 ├── ags/.config/ags/           # app.ts, widget/*.tsx, lib/, data/emoji.tsv, style/ + latte/mocha.scss
-├── scripts/.local/bin/        # nightdots-{monitors,theme,wall,avatar,lockinfo,perf,nightlight,daemon,shot,record,brightness}
+├── scripts/.local/bin/        # nightdots-{hwinfo,monitors,perf,theme,wall,avatar,lockinfo,nightlight,daemon,ags,shot,record,brightness}
 ├── apps/.config/              # Wayland flags for Brave, Chromium, VS Code
 ├── kitty/  zsh/  starship/  tmux/  nvim/  fonts/
 ├── wallpapers/.local/share/wallpapers/   # default stills + live/*.mp4 stack

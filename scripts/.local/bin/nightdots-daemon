@@ -14,8 +14,8 @@ source "$HOME/.local/share/nightdots/lib.sh"
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/nightdots-daemon.lock"
 flock -n 9 || exit 0
 
-# Fresh session: force the first apply
-rm -f "$ND_CONFIG/perf-active" "$ND_CONFIG/nightlight-active"
+# Fresh session: force the first night-light apply (perf is applied at login by autostart)
+rm -f "$ND_CONFIG/nightlight-active"
 
 tick=0
 while true; do

@@ -1,13 +1,17 @@
 -- Gaps, borders, blur, rounding and animations.
--- Effects scale with the performance mode written by `nightdots-perf`:
---   normal  everything on
---   saver   no blur / shadows / animations (battery)
---   gaming  saver + no gaps / rounding, tearing allowed
+-- Effects scale with the performance tier written by `nightdots-perf`:
+--   normal      everything on
+--   lite        one light blur pass, no shadows, animations on  (weaker iGPUs)
+--   saver       no blur / shadows / animations                   (battery)
+--   ultralight  same as saver; wallpaper stays static            (no GPU)
+--   gaming      saver + no gaps / rounding, tearing allowed
 local c = require("modules/colors")
 local safe = require("modules/safe")
 local perf = require("modules/state").read("perf-active", "normal")
 
-local light  = perf ~= "normal"
+local full   = perf == "normal"
+local lite   = perf == "lite"
+local light  = not full and not lite      -- saver, ultralight, gaming
 local gaming = perf == "gaming"
 
 safe.config({
@@ -28,17 +32,17 @@ safe.config({
         rounding = gaming and 0 or 12,
         rounding_power = 2,
         active_opacity = 1.0,
-        inactive_opacity = light and 1.0 or (c.dark and 0.94 or 0.96),
+        inactive_opacity = full and (c.dark and 0.94 or 0.96) or 1.0,
         shadow = {
-            enabled = not light,
+            enabled = full,
             range = 16,
             render_power = 3,
             color = c.dark and c.rgba(c.crust, "ee") or c.rgba(c.overlay0, "55"),
         },
         blur = {
-            enabled = not light,
-            size = 6,
-            passes = 3,
+            enabled = full or lite,
+            size = lite and 4 or 6,
+            passes = lite and 1 or 3,
             vibrancy = 0.17,
         },
     },

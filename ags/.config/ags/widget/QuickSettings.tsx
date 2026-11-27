@@ -202,7 +202,9 @@ function PerfTile() {
   onOpen.push(() => setState(read()))
   const icons: Record<string, string> = {
     normal: "power-profile-balanced-symbolic",
+    lite: "power-profile-balanced-symbolic",
     saver: "power-profile-power-saver-symbolic",
+    ultralight: "power-profile-power-saver-symbolic",
     gaming: "power-profile-performance-symbolic",
   }
 

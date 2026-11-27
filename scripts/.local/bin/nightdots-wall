@@ -79,6 +79,13 @@ apply() {  # apply <file> <animate:0|1>
     nd_in_hyprland || return 0
     ensure_awww
 
+    # Ultralight (e.g. no GPU): show the still frame, never start the video player
+    if is_video "$src" && [[ "$(nd_get perf-active normal)" == ultralight ]]; then
+        pkill -x mpvpaper 2>/dev/null || true
+        awww img "$STILL" --transition-type none >/dev/null 2>&1 || true
+        return 0
+    fi
+
     if is_video "$src"; then
         # Still frame underneath so there's no flash while mpv starts
         awww img "$STILL" --transition-type none >/dev/null 2>&1 || true
@@ -87,8 +94,8 @@ apply() {  # apply <file> <animate:0|1>
         # -p pauses automatically while a fullscreen window covers the wallpaper
         mpvpaper -f -p -o "no-audio --loop-file=inf --hwdec=auto --panscan=1.0 --input-ipc-server=$SOCK" '*' "$src" \
             >/dev/null 2>&1
-        # Saver/gaming modes keep video wallpapers paused
-        if [[ "$(nd_get perf-active normal)" != normal ]]; then
+        # Saver/gaming modes keep video wallpapers paused (normal + lite play)
+        if [[ ! "$(nd_get perf-active normal)" =~ ^(normal|lite)$ ]]; then
             sleep 1; video_cmd '{"command":["set_property","pause",true]}'
         fi
     else

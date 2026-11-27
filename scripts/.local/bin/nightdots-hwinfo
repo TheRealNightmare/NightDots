@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  nightdots-hwinfo — what kind of machine is this?
+#
+#  GPU class (best GPU wins):
+#    dedicated     NVIDIA, AMD Radeon RX, Intel Arc A/B-series
+#    igpu-strong   Intel Iris Xe / Arc iGPU, Radeon 680M/780M/880M/890M and newer
+#    igpu-weak     Intel UHD/HD (older), Radeon Vega 3/6/8 and similar
+#    virtual       VM with 3D acceleration (virgl / VMware SVGA)
+#    software      no GPU render device: everything drawn by the CPU
+#
+#  nightdots-hwinfo            shell variables (cached for this boot)
+#  nightdots-hwinfo --summary  human-readable report
+#  nightdots-hwinfo --refresh  re-detect (e.g. after enabling 3D in a VM)
+#
+#  Standalone (no NightDots libs) so the installer can use it before linking.
+#  ND_SYSFS / ND_MEMINFO / ND_LSPCI override inputs for testing.
+# ─────────────────────────────────────────────────────────────
+set -uo pipefail
+
+SYS="${ND_SYSFS:-/sys}"
+MEMINFO="${ND_MEMINFO:-/proc/meminfo}"
+LSPCI="${ND_LSPCI:-lspci}"
+CACHE="${XDG_RUNTIME_DIR:-/tmp}/nightdots-hw.env"
+
+# Name patterns (matched against lspci text, case-insensitive)
+RE_INTEL_DGPU='arc a[0-9]|arc b[0-9]|arc pro|dg2|alchemist|battlemage|bmg'
+RE_INTEL_STRONG='iris xe|arc graphics|xe graphics|meteor lake|arrow lake|lunar lake|panther lake'
+RE_INTEL_OLD='hd graphics (2000|2500|3000|4000|4200|4400|4600|5000|p4[0-9]{3})|iris (5100|pro 5200)|haswell|ivy ?bridge|sandy ?bridge|bay ?trail|cherry ?trail|atom|gma'
+RE_AMD_STRONG='rembrandt|phoenix|hawk point|strix|krackan|radeon (6[0-9]0m|7[0-9]0m|8[0-9]0[ms]|8060s)|radeon 610m|raphael'
+
+pci_name() {  # pci_name <pci address> -> lspci description
+    local addr="$1"
+    command -v "$LSPCI" >/dev/null 2>&1 || { echo "unknown GPU"; return; }
+    "$LSPCI" -s "$addr" 2>/dev/null | sed -E 's/^[^ ]+ [^:]+: //' | head -n1
+}
+
+classify_node() {  # classify_node <renderD dir> -> "class|driver|name|score"
+    local node="$1" dev driver addr name lname vram class score
+    dev="$node/device"
+    driver="$(basename "$(readlink -f "$dev/driver" 2>/dev/null)" 2>/dev/null)"
+    addr="$(basename "$(readlink -f "$dev" 2>/dev/null)")"
+    name="$(pci_name "$addr")"
+    lname="${name,,}"
+    case "$driver" in
+        nvidia|nouveau)
+            class=dedicated ;;
+        amdgpu)
+            vram="$(cat "$dev/mem_info_vram_total" 2>/dev/null || echo 0)"
+            if (( vram >= 3 * 1024 * 1024 * 1024 )); then class=dedicated
+            elif [[ "$lname" =~ $RE_AMD_STRONG ]]; then class=igpu-strong
+            else class=igpu-weak; fi ;;
+        radeon)
+            class=igpu-weak ;;
+        i915|xe)
+            if   [[ "$lname" =~ $RE_INTEL_DGPU ]]; then class=dedicated
+            elif [[ "$lname" =~ $RE_INTEL_STRONG ]]; then class=igpu-strong
+            else class=igpu-weak; fi ;;
+        virtio_gpu|virtio-pci|vmwgfx)
+            class=virtual ;;
+        *)
+            class=igpu-weak ;;
+    esac
+    case "$class" in dedicated) score=4 ;; igpu-strong) score=3 ;; virtual) score=2 ;; *) score=1 ;; esac
+    echo "$class|$driver|$name|$score"
+}
+
+detect() {
+    local best="" best_score=0 line score node
+    for node in "$SYS"/class/drm/renderD*; do
+        [[ -e "$node" ]] || continue
+        line="$(classify_node "$node")"
+        score="${line##*|}"
+        if (( score > best_score )); then best="$line"; best_score="$score"; fi
+    done
+
+    local class driver name
+    if [[ -z "$best" ]]; then
+        class=software; driver="$(basename "$(readlink -f "$SYS"/class/drm/card*/device/driver 2>/dev/null | head -n1)" 2>/dev/null)"
+        driver="${driver:-none}"; name="no GPU acceleration (software rendering)"
+    else
+        IFS='|' read -r class driver name _ <<<"$best"
+    fi
+
+    local ram_kb ram_gb
+    ram_kb="$(awk '/^MemTotal:/ {print $2}' "$MEMINFO" 2>/dev/null)"
+    ram_gb=$(( (${ram_kb:-0} + 524288) / 1048576 ))
+
+    # Hardware video decoding driver
+    local va=none
+    case "$driver" in
+        i915|xe) [[ "${name,,}" =~ $RE_INTEL_OLD ]] && va=i965 || va=iHD ;;
+        amdgpu|radeon) va=radeonsi ;;
+        nvidia) va=nvidia ;;
+    esac
+
+    # Default performance tier for this hardware
+    local perf
+    case "$class" in
+        dedicated|igpu-strong) perf=normal ;;
+        igpu-weak|virtual)     perf=lite ;;
+        software)              perf=ultralight ;;
+    esac
+    (( ram_gb > 0 && ram_gb <= 4 )) && [[ "$perf" == normal ]] && perf=lite
+
+    # Intel integrated graphics next to another GPU (hybrid laptops) still needs its own VA driver
+    local intel_va=none iname
+    if command -v "$LSPCI" >/dev/null 2>&1; then
+        iname="$("$LSPCI" 2>/dev/null | grep -Ei '(vga|display|3d).*intel' | head -n1)"
+        if [[ -n "$iname" ]]; then [[ "${iname,,}" =~ $RE_INTEL_OLD ]] && intel_va=i965 || intel_va=iHD; fi
+    fi
+    [[ "$va" == iHD || "$va" == i965 ]] && intel_va="$va"
+
+    local cpu
+    cpu="$(awk -F': ' '/^model name/ {print $2; exit}' /proc/cpuinfo 2>/dev/null)"
+
+    printf 'ND_GPU_CLASS=%q\nND_GPU_DRIVER=%q\nND_GPU_NAME=%q\nND_RAM_GB=%q\nND_VA_DRIVER=%q\nND_INTEL_VA=%q\nND_DEFAULT_PERF=%q\nND_CPU=%q\n' \
+        "$class" "$driver" "$name" "$ram_gb" "$va" "$intel_va" "$perf" "${cpu:-unknown}"
+}
+
+case "${1:-}" in
+    --refresh) rm -f "$CACHE" ;;
+esac
+if [[ ! -s "$CACHE" || -n "${ND_SYSFS:-}" ]]; then
+    detect > "$CACHE.tmp" && mv -f "$CACHE.tmp" "$CACHE"
+fi
+
+if [[ "${1:-}" == --summary ]]; then
+    # shellcheck disable=SC1090
+    source "$CACHE"
+    cat <<EOF
+  CPU       $ND_CPU
+  GPU       $ND_GPU_NAME
+  Class     $ND_GPU_CLASS (driver: $ND_GPU_DRIVER)
+  RAM       ${ND_RAM_GB} GB
+  Video     hardware decoding: $ND_VA_DRIVER
+  Effects   default performance tier: $ND_DEFAULT_PERF
+EOF
+elif [[ "${1:-}" == -h || "${1:-}" == --help ]]; then
+    sed -n '2,19p' "$0"
+else
+    cat "$CACHE"
+fi

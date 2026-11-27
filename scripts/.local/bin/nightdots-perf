@@ -1,45 +1,64 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
-#  nightdots-perf — performance modes
+#  nightdots-perf — performance tiers
 #
-#  auto     normal on AC power, saver on battery or without a GPU  (default)
-#  normal   full effects: blur, shadows, animations, live wallpaper
-#  saver    no blur/shadows/animations, video wallpaper paused, power-saver profile
-#  gaming   saver + no gaps/rounding, screen tearing allowed, performance profile
+#  auto        picks for this hardware (nightdots-hwinfo), saver on battery  (default)
+#  normal      blur, shadows, animations, live wallpaper
+#  lite        1 light blur pass, no shadows; animations + live wallpaper stay
+#              (auto default for weaker integrated graphics, VMs, ≤4 GB RAM)
+#  saver       no blur/shadows/animations, live wallpaper paused, power-saver profile
+#  ultralight  saver + static wallpaper (video never starts), software-friendly
+#              shell rendering (auto default without a GPU)
+#  gaming      saver + no gaps/rounding, tearing allowed, performance profile
 #
-#  nightdots-perf set <mode> | cycle | gaming (toggle) | apply | status
+#  nightdots-perf set <tier> | cycle | gaming (toggle) | apply [--force] | status
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 # shellcheck source=../share/nightdots/lib.sh
 source "$HOME/.local/share/nightdots/lib.sh"
 
-quiet=0
+BIN="$HOME/.local/bin"
+TIERS="auto normal lite saver ultralight gaming"
+quiet=0; force=0
 [[ " $* " == *" --quiet "* ]] && quiet=1
+[[ " $* " == *" --force "* ]] && force=1
+
+hw_default() {
+    local line
+    line="$("$BIN/nightdots-hwinfo" 2>/dev/null | grep '^ND_DEFAULT_PERF=' || true)"
+    echo "${line#ND_DEFAULT_PERF=}" | tr -d "'\"" | grep -E '^(normal|lite|ultralight)$' || echo normal
+}
 
 resolve() {
-    local m; m="$(nd_get perf auto)"
-    if [[ "$m" == auto ]]; then
-        # No GPU render node = software rendering: effects would stutter
-        if nd_on_battery || ! compgen -G "/dev/dri/renderD*" >/dev/null; then echo saver; else echo normal; fi
-    else
-        echo "$m"
-    fi
+    local m base; m="$(nd_get perf auto)"
+    [[ "$m" != auto ]] && { echo "$m"; return; }
+    base="$(hw_default)"
+    # On battery, drop to saver — unless the machine already needs ultralight
+    if nd_on_battery && [[ "$base" != ultralight ]]; then echo saver; else echo "$base"; fi
 }
 
 apply() {
     local active old
     active="$(resolve)"
-    old="$(nd_get perf-active normal)"
+    old="$(nd_get perf-active none)"
     nd_set perf-active "$active"
-    [[ "$active" == "$old" && "${1:-}" != force ]] && return 0
+    [[ "$active" == "$old" ]] && (( ! force )) && return 0
 
     # Hyprland re-reads perf-active in modules/look.lua
-    nd_in_hyprland && hyprctl reload >/dev/null 2>&1 || true
+    if nd_in_hyprland; then hyprctl reload >/dev/null 2>&1 || true; fi
 
-    if [[ "$active" == normal ]]; then
-        "$HOME/.local/bin/nightdots-wall" resume 2>/dev/null || true
+    # Wallpaper: ultralight never runs video; normal/lite play; others pause
+    if [[ "$active" == ultralight || "$old" == ultralight ]]; then
+        "$BIN/nightdots-wall" restore >/dev/null 2>&1 || true
+    elif [[ "$active" == normal || "$active" == lite ]]; then
+        "$BIN/nightdots-wall" resume >/dev/null 2>&1 || true
     else
-        "$HOME/.local/bin/nightdots-wall" pause 2>/dev/null || true
+        "$BIN/nightdots-wall" pause >/dev/null 2>&1 || true
+    fi
+
+    # The shell renders differently in ultralight (software-friendly), so restart it
+    if nd_in_hyprland && [[ "$old" != none ]] && [[ "$active" == ultralight || "$old" == ultralight ]]; then
+        "$BIN/nightdots-ags" restart >/dev/null 2>&1 || true
     fi
 
     if command -v powerprofilesctl >/dev/null; then
@@ -55,13 +74,14 @@ apply() {
 
 case "${1:-status}" in
     set)
-        case "${2:-}" in auto|normal|saver|gaming) ;; *) echo "Modes: auto normal saver gaming" >&2; exit 1 ;; esac
-        nd_set perf "$2"; apply force ;;
+        [[ " $TIERS " == *" ${2:-x} "* ]] || { echo "Tiers: $TIERS" >&2; exit 1; }
+        nd_set perf "$2"; force=1; apply ;;
     cycle)
         case "$(nd_get perf auto)" in
-            auto) n=normal ;; normal) n=saver ;; saver) n=gaming ;; *) n=auto ;;
+            auto) n=normal ;; normal) n=lite ;; lite) n=saver ;; saver) n=ultralight ;;
+            ultralight) n=gaming ;; *) n=auto ;;
         esac
-        nd_set perf "$n"; apply force ;;
+        nd_set perf "$n"; force=1; apply ;;
     gaming)
         if [[ "$(nd_get perf auto)" == gaming ]]; then
             nd_set perf "$(nd_get perf-before-gaming auto)"
@@ -69,9 +89,9 @@ case "${1:-status}" in
             nd_set perf-before-gaming "$(nd_get perf auto)"
             nd_set perf gaming
         fi
-        apply force ;;
+        force=1; apply ;;
     apply)  apply ;;
     status) echo "$(nd_get perf auto) $(resolve)" ;;
-    -h|--help) sed -n '2,12p' "$0" ;;
+    -h|--help) sed -n '2,16p' "$0" ;;
     *) echo "Unknown command (see --help)" >&2; exit 1 ;;
 esac
