@@ -3,6 +3,7 @@ import { Astal, Gtk, Gdk } from "ags/gtk4"
 import { createBinding, For, With } from "ags"
 import { createPoll } from "ags/time"
 import GLib from "gi://GLib"
+import Pango from "gi://Pango"
 import AstalHyprland from "gi://AstalHyprland"
 import AstalWp from "gi://AstalWp"
 import AstalBattery from "gi://AstalBattery"
@@ -43,7 +44,7 @@ function WindowTitle() {
           c && (
             <label
               maxWidthChars={48}
-              ellipsize={3 /* Pango.EllipsizeMode.END */}
+              ellipsize={Pango.EllipsizeMode.END}
               label={createBinding(c, "title")}
             />
           )

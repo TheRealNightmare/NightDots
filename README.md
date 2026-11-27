@@ -8,8 +8,8 @@ One repo, three machines: **desktop**, **laptop**, **VM**. The installer detects
 | Compositor | Hyprland 0.55+ (Lua config) |
 | Bar | AGS v3 / Astal (TypeScript, GTK4) |
 | Terminal / shell | Kitty + zsh + starship |
-| Launcher | rofi (temporary, AGS launcher planned) |
-| Notifications | mako (temporary, AGS planned) |
+| Launcher | AGS (rofi kept for clipboard history) |
+| Notifications | AGS popups (AstalNotifd) |
 | Lock / idle | hyprlock + hypridle |
 | Login | SDDM + Catppuccin Latte |
 | Editor | Neovim (lazy.nvim, LSP via Mason) + VS Code |
@@ -54,7 +54,7 @@ Override detection if needed:
 | `Super + B` | Brave |
 | `Super + C` | VS Code |
 | `Super + E` | Thunar |
-| `Super + Space` | App launcher |
+| `Super + Space` | App launcher (type, `Enter` to launch, `Esc` to close) |
 | `Super + Escape` | Lock screen |
 | `Super + Q` | Close window |
 | `Super + F` | Fullscreen |
@@ -88,8 +88,8 @@ NightDots/
 │   ├── gpu/                   # nvidia.lua, hybrid.lua, generic.lua (driver env vars)
 │   ├── hyprlock.conf
 │   └── hypridle.conf
-├── ags/.config/ags/           # top bar (app.ts, widget/Bar.tsx, style.scss)
-├── kitty/  zsh/  starship/  tmux/  nvim/  mako/  rofi/  wallpapers/
+├── ags/.config/ags/           # app.ts + widget/{Bar,Launcher,Notifications}.tsx + style.scss
+├── kitty/  zsh/  starship/  tmux/  nvim/  rofi/  wallpapers/
 ├── system/sddm/               # copied to /etc, not stowed
 ├── packages/                  # pacman.txt, aur.txt, gpu-*.txt, vm.txt
 └── install.sh
@@ -114,7 +114,8 @@ If an external monitor wired to the NVIDIA GPU stays black, set `AQ_DRM_DEVICES`
 
 ## Roadmap
 
-- [ ] AGS app launcher (replace rofi)
-- [ ] AGS notification popups + control centre (replace mako)
+- [x] AGS app launcher (replaces rofi)
+- [x] AGS notification popups (replaces mako)
+- [ ] Notification centre / history
 - [ ] Quick settings: Wi-Fi, Bluetooth, brightness, power menu
 - [ ] Theme switcher (Latte ↔ Mocha)

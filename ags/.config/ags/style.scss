@@ -88,3 +88,94 @@ popover > contents {
   border-radius: 12px;
   color: $text;
 }
+
+// ── Launcher ────────────────────────────────────────────────
+window.Launcher {
+  background: transparent;
+
+  .launcher-box {
+    padding: 14px;
+    border-radius: 18px;
+    background: color.change($base, $alpha: 0.95);
+    border: 2px solid $accent;
+    box-shadow: 0 8px 28px color.change($overlay0, $alpha: 0.35);
+  }
+
+  entry.search {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: none;
+    background: $mantle;
+    color: $text;
+    font-size: 15px;
+    caret-color: $accent;
+  }
+
+  .results {
+    margin-top: 10px;
+  }
+
+  button.app {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+
+    .name { color: $text; font-weight: bold; }
+    .desc { color: $subtext0; font-size: 11px; }
+
+    &:hover, &:focus {
+      background: $surface0;
+    }
+  }
+}
+
+// ── Notifications ───────────────────────────────────────────
+window.Notifications {
+  background: transparent;
+
+  .notification {
+    margin: 10px 12px 0 0;
+    padding: 12px;
+    border-radius: 14px;
+    background: color.change($base, $alpha: 0.96);
+    border: 1px solid $surface0;
+    border-left: 4px solid $accent;
+    color: $text;
+
+    &.low { border-left-color: $overlay0; }
+    &.critical { border-left-color: $peach; }
+
+    .header {
+      color: $subtext0;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .summary { font-weight: bold; }
+    .body { color: $subtext0; margin-top: 2px; }
+    .image { border-radius: 8px; }
+
+    button {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      border-radius: 8px;
+      padding: 2px 6px;
+      color: $text;
+
+      &:hover { background: $surface0; }
+    }
+
+    .actions {
+      margin-top: 10px;
+
+      button {
+        background: $mantle;
+        padding: 6px;
+      }
+    }
+  }
+}

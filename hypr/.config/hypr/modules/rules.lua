@@ -17,6 +17,7 @@ end
 
 hl.window_rule({ name = "float-pip", match = { title = "^(Picture-in-Picture)$" }, float = true })
 
--- Blur behind the AGS bar and the launcher.
-hl.layer_rule({ name = "blur-ags-bar", match = { namespace = "^(bar)$" }, blur = true })
-hl.layer_rule({ name = "blur-rofi",    match = { namespace = "^(rofi)$" }, blur = true })
+-- Blur behind AGS windows and rofi (rofi is still used for clipboard history).
+for _, ns in ipairs({ "bar", "launcher", "notifications", "rofi" }) do
+    hl.layer_rule({ name = "blur-" .. ns, match = { namespace = "^(" .. ns .. ")$" }, blur = true })
+end

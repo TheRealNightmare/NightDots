@@ -10,7 +10,7 @@
 set -euo pipefail
 
 DOTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STOW_PKGS=(hypr kitty zsh starship ags nvim tmux mako rofi wallpapers)
+STOW_PKGS=(hypr kitty zsh starship ags nvim tmux rofi wallpapers)
 BACKUP_DIR="$HOME/.nightdots-backup/$(date +%Y%m%d-%H%M%S)"
 HYPR_DIR="$DOTS/hypr/.config/hypr"
 HOST=""
@@ -145,6 +145,13 @@ if (( INSTALL_PACKAGES )); then
     mapfile -t aur < <(read_list "$DOTS/packages/aur.txt")
     paru -S --needed --noconfirm "${aur[@]}" \
         || warn "Some AUR packages failed — rerun later: paru -S --needed \$(grep -vE '^(#|$)' packages/aur.txt)"
+
+    # AGS handles notifications now; mako would grab the notification D-Bus name first
+    if pacman -Qq mako >/dev/null 2>&1; then
+        info "Removing mako (replaced by AGS notifications)…"
+        sudo pacman -Rns --noconfirm mako || true
+        rm -f "$HOME/.config/mako/config"
+    fi
 
     if [[ "$HOST" == vm ]]; then
         info "Installing VM guest tools…"

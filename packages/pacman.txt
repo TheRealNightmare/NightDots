@@ -24,7 +24,6 @@ qt6-wayland
 
 # Desktop pieces
 swaybg
-mako
 rofi
 grim
 slurp

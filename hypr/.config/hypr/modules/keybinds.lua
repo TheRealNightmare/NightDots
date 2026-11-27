@@ -8,7 +8,7 @@ local terminal    = "kitty"
 local browser     = "brave"
 local editor      = "code"
 local fileManager = "thunar"
-local launcher    = "rofi -show drun"  -- temporary, replaced by the AGS launcher later
+local launcher    = "ags toggle launcher"
 local lock        = "hyprlock"
 
 local function bind(keys, action, opts)
