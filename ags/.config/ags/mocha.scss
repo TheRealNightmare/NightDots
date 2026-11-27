@@ -1,0 +1,8 @@
+// Catppuccin Mocha (dark)
+@use "style/main" with (
+  $base: #1e1e2e, $mantle: #181825, $crust: #11111b,
+  $surface0: #313244, $surface1: #45475a, $overlay0: #6c7086,
+  $text: #cdd6f4, $subtext0: #a6adc8,
+  $accent: #cba6f7, $blue: #89b4fa, $green: #a6e3a1, $peach: #fab387,
+  $on-accent: #11111b
+);

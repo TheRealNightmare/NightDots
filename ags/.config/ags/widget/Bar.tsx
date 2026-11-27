@@ -8,6 +8,8 @@ import AstalHyprland from "gi://AstalHyprland"
 import AstalWp from "gi://AstalWp"
 import AstalBattery from "gi://AstalBattery"
 import AstalTray from "gi://AstalTray"
+import AstalNetwork from "gi://AstalNetwork"
+import AstalNotifd from "gi://AstalNotifd"
 
 // ── Left: workspaces + focused window title ──────────────────
 function Workspaces() {
@@ -131,6 +133,35 @@ function Battery() {
   )
 }
 
+// Opens the quick-settings panel; shows network + DND state at a glance
+function SystemButton() {
+  const net = AstalNetwork.get_default()
+  const notifd = AstalNotifd.get_default()
+  const netIcon = net.wifi
+    ? createBinding(net.wifi, "iconName")
+    : net.wired
+      ? createBinding(net.wired, "iconName")
+      : "network-offline-symbolic"
+
+  return (
+    <button class="pill system" onClicked={() => app.toggle_window("quicksettings")}>
+      <box spacing={8}>
+        <image iconName={netIcon} />
+        <image
+          iconName="notifications-disabled-symbolic"
+          visible={createBinding(notifd, "dontDisturb")}
+        />
+        <label
+          class="notif-count"
+          visible={createBinding(notifd, "notifications").as((ns) => ns.length > 0)}
+          label={createBinding(notifd, "notifications").as((ns) => String(ns.length))}
+        />
+        <image iconName="system-shutdown-symbolic" />
+      </box>
+    </button>
+  )
+}
+
 // ── The bar window ───────────────────────────────────────────
 export default function Bar(gdkmonitor: Gdk.Monitor) {
   const { TOP, LEFT, RIGHT } = Astal.WindowAnchor
@@ -158,6 +189,7 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
           <Tray />
           <Volume />
           <Battery />
+          <SystemButton />
         </box>
       </centerbox>
     </window>

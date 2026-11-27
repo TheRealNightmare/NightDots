@@ -1,0 +1,8 @@
+// Catppuccin Latte (light)
+@use "style/main" with (
+  $base: #eff1f5, $mantle: #e6e9ef, $crust: #dce0e8,
+  $surface0: #ccd0da, $surface1: #bcc0cc, $overlay0: #9ca0b0,
+  $text: #4c4f69, $subtext0: #6c6f85,
+  $accent: #8839ef, $blue: #1e66f5, $green: #40a02b, $peach: #fe640b,
+  $on-accent: #eff1f5
+);

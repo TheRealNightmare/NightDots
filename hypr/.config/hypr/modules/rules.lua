@@ -18,6 +18,6 @@ end
 hl.window_rule({ name = "float-pip", match = { title = "^(Picture-in-Picture)$" }, float = true })
 
 -- Blur behind AGS windows and rofi (rofi is still used for clipboard history).
-for _, ns in ipairs({ "bar", "launcher", "notifications", "rofi" }) do
+for _, ns in ipairs({ "bar", "launcher", "notifications", "quicksettings", "rofi" }) do
     hl.layer_rule({ name = "blur-" .. ns, match = { namespace = "^(" .. ns .. ")$" }, blur = true })
 end

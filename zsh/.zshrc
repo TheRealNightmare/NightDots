@@ -38,6 +38,9 @@ alias dots='cd ~/NightDots'
 # ── Tools ───────────────────────────────────────────────────
 command -v fzf      >/dev/null && source <(fzf --zsh)
 command -v zoxide   >/dev/null && eval "$(zoxide init zsh --cmd cd)"
+# Theme (latte/mocha) is set by `nightdots-theme`
+NIGHTDOTS_THEME="$(cat ~/.config/nightdots/theme 2>/dev/null || echo latte)"
+export STARSHIP_CONFIG="$HOME/.config/starship/$NIGHTDOTS_THEME.toml"
 command -v starship >/dev/null && eval "$(starship init zsh)"
 
 # Plugins (from pacman); syntax highlighting must be last

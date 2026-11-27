@@ -10,7 +10,7 @@
 set -euo pipefail
 
 DOTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STOW_PKGS=(hypr kitty zsh starship ags nvim tmux rofi wallpapers)
+STOW_PKGS=(hypr kitty zsh starship ags nvim tmux rofi wallpapers scripts)
 BACKUP_DIR="$HOME/.nightdots-backup/$(date +%Y%m%d-%H%M%S)"
 HYPR_DIR="$DOTS/hypr/.config/hypr"
 HOST=""
@@ -185,11 +185,20 @@ if [[ -f "$HOME/.config/hypr/hyprland.conf" && ! -L "$HOME/.config/hypr/hyprland
 fi
 
 # ── Link dotfiles ───────────────────────────────────────────
+# Remove links left behind by files that were moved/deleted in the repo
+find "$HOME/.config" "$HOME/.local" -xtype l -lname "$DOTS/*" -print -delete 2>/dev/null \
+    | sed "s|^$HOME|~|; s|^| removed stale link |" || true
+
 info "Linking dotfiles with stow…"
 stow --dir="$DOTS" --target="$HOME" --no-folding --restow "${STOW_PKGS[@]}"
 ln -sfn "hosts/$HOST.lua"       "$HOME/.config/hypr/host.lua"
 ln -sfn "gpu/$GPU_PROFILE.lua"  "$HOME/.config/hypr/gpu.lua"
 ok "Dotfiles linked (host.lua -> $HOST, gpu.lua -> $GPU_PROFILE)"
+
+# ── Theme (keeps your current choice; latte on first install) ──
+theme="$(cat "$HOME/.config/nightdots/theme" 2>/dev/null || echo latte)"
+"$HOME/.local/bin/nightdots-theme" "$theme" --no-reload >/dev/null
+ok "Theme: $theme  (switch any time with Super+Shift+T or: nightdots-theme toggle)"
 
 # ── Shell ───────────────────────────────────────────────────
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "$(command -v zsh)" ]]; then
@@ -221,13 +230,8 @@ if pacman -Qq sddm >/dev/null 2>&1; then
     fi
 fi
 
-# ── GTK / app light theme ───────────────────────────────────
-if command -v gsettings >/dev/null; then
-    gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface icon-theme 'Papirus' 2>/dev/null || true
-    gsettings set org.gnome.desktop.interface font-name 'Noto Sans 11' 2>/dev/null || true
-fi
+# Fonts for GTK apps
+command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface font-name 'Noto Sans 11' 2>/dev/null || true
 
 echo
 ok "NightDots installed. Reboot, pick Hyprland on the login screen, and press Super+Return for a terminal."

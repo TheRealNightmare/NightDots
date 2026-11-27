@@ -20,7 +20,7 @@ function timeLabel(unix: number) {
   return GLib.DateTime.new_from_unix_local(unix).format("%H:%M") ?? ""
 }
 
-function Card({ n }: { n: AstalNotifd.Notification }) {
+export function Card({ n }: { n: AstalNotifd.Notification }) {
   const icon = n.appIcon || n.desktopEntry || "dialog-information-symbolic"
 
   return (
@@ -64,11 +64,13 @@ export default function Notifications(gdkmonitor: Gdk.Monitor) {
   const notifd = AstalNotifd.get_default()
   const [list, setList] = createState<AstalNotifd.Notification[]>([])
 
+  // Removing a popup only hides it; the notification stays in the
+  // quick-settings history until dismissed there.
   const remove = (id: number) => setList((ns) => ns.filter((n) => n.id !== id))
 
   notifd.connect("notified", (_, id) => {
     const n = notifd.get_notification(id)
-    if (!n) return
+    if (!n || notifd.dontDisturb) return   // DND: kept in history, no popup
     setList((ns) => [n, ...ns.filter((x) => x.id !== id)])
 
     // Critical notifications stay until dismissed

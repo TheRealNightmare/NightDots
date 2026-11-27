@@ -4,7 +4,10 @@ return {
         name = "catppuccin",
         priority = 1000,
         config = function()
-            require("catppuccin").setup({ flavour = "latte", transparent_background = false })
+            local f = io.open(vim.fn.expand("~/.config/nightdots/theme"))
+            local theme = f and f:read("*l") or "latte"
+            if f then f:close() end
+            require("catppuccin").setup({ flavour = theme == "mocha" and "mocha" or "latte" })
             vim.cmd.colorscheme("catppuccin")
         end,
     },

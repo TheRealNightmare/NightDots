@@ -1,4 +1,4 @@
-/* NightDots — rofi (temporary launcher until the AGS launcher is built) */
+/* NightDots — rofi (used for clipboard history; colours in themes/, picked by nightdots-theme) */
 configuration {
     modi: "drun,run,window";
     show-icons: true;
@@ -8,12 +8,9 @@ configuration {
     font: "JetBrainsMono Nerd Font 12";
 }
 
+@import "~/.config/rofi/current.rasi"
+
 * {
-    bg: #eff1f5f0;
-    bg-alt: #ccd0da;
-    fg: #4c4f69;
-    accent: #8839ef;
-    muted: #9ca0b0;
     background-color: transparent;
     text-color: @fg;
 }
@@ -51,7 +48,7 @@ element {
 }
 element selected.normal {
     background-color: @accent;
-    text-color: #eff1f5;
+    text-color: @on-accent;
 }
 element-icon { size: 24px; }
 element-text { text-color: inherit; vertical-align: 0.5; }

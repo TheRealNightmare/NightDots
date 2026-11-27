@@ -17,6 +17,7 @@ end
 local exec = hl.dsp.exec_cmd
 
 -- ── Apps ──────────────────────────────────────────────────────
+bind("T",       exec(terminal))
 bind("Return",  exec(terminal))
 bind("B",       exec(browser))
 bind("C",       exec(editor))
@@ -24,7 +25,9 @@ bind("E",       exec(fileManager))
 bind("Space",   exec(launcher))
 bind("Escape",  exec(lock))
 bind("SHIFT + V", exec("cliphist list | rofi -dmenu -p clipboard | cliphist decode | wl-copy"))
-bind("SHIFT + R", exec("ags quit; ags run"))   -- restart the bar
+bind("A",         exec("ags toggle quicksettings"))   -- quick settings + notifications
+bind("SHIFT + T", exec("nightdots-theme toggle"))     -- light <-> dark
+bind("SHIFT + R", exec("ags quit; ags run"))         -- restart AGS
 
 -- Screenshots: Print = region to clipboard, Shift+Print = full screen to ~/Pictures
 hl.bind("Print",         exec([[grim -g "$(slurp)" - | wl-copy]]))
@@ -35,7 +38,7 @@ bind("Q",          hl.dsp.window.close())
 bind("F",          hl.dsp.window.fullscreen())
 bind("V",          hl.dsp.window.float({ action = "toggle" }))
 bind("P",          hl.dsp.window.pseudo())
-bind("T",          hl.dsp.layout("togglesplit"))
+bind("O",          hl.dsp.layout("togglesplit"))
 bind("SHIFT + E",  hl.dsp.exit())
 
 -- Vim-style focus / move (arrows work too)

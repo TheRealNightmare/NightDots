@@ -1,6 +1,6 @@
 # NightDots
 
-My Arch Linux + Hyprland rice: **Catppuccin Latte** (light), an **AGS** top bar, **Kitty + zsh + starship**, and Vim-style keybinds.
+My Arch Linux + Hyprland rice: **Catppuccin Latte** (light) with a one-key switch to **Mocha** (dark), an **AGS** shell (bar, launcher, notifications, quick settings), **Kitty + zsh + starship**, and Vim-style keybinds.
 One repo, three machines: **desktop**, **laptop**, **VM**. The installer detects the machine type and the GPU, then sets up drivers and per-machine config.
 
 | Piece | Choice |
@@ -14,7 +14,8 @@ One repo, three machines: **desktop**, **laptop**, **VM**. The installer detects
 | Login | SDDM + Catppuccin Latte |
 | Editor | Neovim (lazy.nvim, LSP via Mason) + VS Code |
 | Browser | Brave |
-| Theme | Catppuccin Latte, accent Mauve |
+| Quick settings | AGS panel: Wi-Fi, Bluetooth, DND, volume, mic, brightness, media, power, notification history |
+| Theme | Catppuccin Latte (light) ↔ Mocha (dark), accent Mauve |
 
 ## Install
 
@@ -50,16 +51,18 @@ Override detection if needed:
 
 | Keys | Action |
 |---|---|
-| `Super + Return` | Kitty |
+| `Super + T` / `Super + Return` | Kitty |
 | `Super + B` | Brave |
 | `Super + C` | VS Code |
 | `Super + E` | Thunar |
 | `Super + Space` | App launcher (type, `Enter` to launch, `Esc` to close) |
+| `Super + A` | Quick settings + notification history |
+| `Super + Shift + T` | Switch light ↔ dark theme |
 | `Super + Escape` | Lock screen |
 | `Super + Q` | Close window |
 | `Super + F` | Fullscreen |
 | `Super + V` | Toggle floating |
-| `Super + T` | Toggle split direction |
+| `Super + O` | Toggle split direction |
 | `Super + H/J/K/L` (or arrows) | Focus window |
 | `Super + Shift + H/J/K/L` | Move window |
 | `Super + R`, then `H/J/K/L` | Resize mode (`Esc` to leave) |
@@ -69,7 +72,7 @@ Override detection if needed:
 | `Super + S` | Scratchpad |
 | `Super + Shift + S` | Send window to scratchpad |
 | `Super + Shift + V` | Clipboard history |
-| `Super + Shift + R` | Restart the AGS bar |
+| `Super + Shift + R` | Restart AGS |
 | `Super + Shift + E` | Exit Hyprland |
 | `Print` | Screenshot a region to the clipboard |
 | `Shift + Print` | Full screenshot to `~/Pictures/Screenshots` |
@@ -86,16 +89,27 @@ NightDots/
 │   ├── modules/               # colors, env, look, input, rules, keybinds, autostart
 │   ├── hosts/                 # desktop.lua, laptop.lua, vm.lua   (monitors, scaling)
 │   ├── gpu/                   # nvidia.lua, hybrid.lua, generic.lua (driver env vars)
-│   ├── hyprlock.conf
+│   ├── hyprlock.conf          # colours from themes/hyprlock-{latte,mocha}.conf
 │   └── hypridle.conf
-├── ags/.config/ags/           # app.ts + widget/{Bar,Launcher,Notifications}.tsx + style.scss
+├── ags/.config/ags/           # app.ts, widget/*.tsx, style/_main.scss + latte.scss / mocha.scss
 ├── kitty/  zsh/  starship/  tmux/  nvim/  rofi/  wallpapers/
+├── scripts/.local/bin/        # nightdots-theme
 ├── system/sddm/               # copied to /etc, not stowed
 ├── packages/                  # pacman.txt, aur.txt, gpu-*.txt, vm.txt
 └── install.sh
 ```
 
 Each top-level folder is a Stow package that mirrors `~`, so `kitty/.config/kitty/kitty.conf` becomes `~/.config/kitty/kitty.conf`. After you edit a file in the repo the change is live, because `~` only holds symlinks.
+
+## Light / dark theme
+
+```bash
+nightdots-theme toggle     # or Super+Shift+T, or the sun/moon button in quick settings
+nightdots-theme mocha      # dark
+nightdots-theme latte      # light
+```
+
+The choice is saved in `~/.config/nightdots/theme` and every app reads it: Hyprland borders, the AGS shell, Kitty, tmux, rofi, hyprlock, the wallpaper and GTK apps switch right away. The starship prompt and Neovim pick it up in the next terminal you open.
 
 ## Testing in a VM (QEMU/KVM)
 
@@ -116,6 +130,6 @@ If an external monitor wired to the NVIDIA GPU stays black, set `AQ_DRM_DEVICES`
 
 - [x] AGS app launcher (replaces rofi)
 - [x] AGS notification popups (replaces mako)
-- [ ] Notification centre / history
-- [ ] Quick settings: Wi-Fi, Bluetooth, brightness, power menu
-- [ ] Theme switcher (Latte ↔ Mocha)
+- [x] Notification history + do-not-disturb
+- [x] Quick settings: Wi-Fi, Bluetooth, volume, brightness, media, power menu
+- [x] Theme switcher (Latte ↔ Mocha)

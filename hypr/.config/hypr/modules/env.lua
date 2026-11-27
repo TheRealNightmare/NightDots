@@ -1,5 +1,9 @@
 -- Environment variables shared by every machine.
--- GPU-specific variables (NVIDIA etc.) live in hosts/<name>.lua.
+-- GPU-specific variables (NVIDIA etc.) live in gpu/<name>.lua.
+
+-- Make ~/.local/bin (nightdots-theme etc.) visible to keybinds and AGS
+local home = os.getenv("HOME") or ""
+hl.env("PATH", home .. "/.local/bin:" .. (os.getenv("PATH") or "/usr/local/bin:/usr/bin"))
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")

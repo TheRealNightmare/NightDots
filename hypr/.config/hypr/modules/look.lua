@@ -19,12 +19,12 @@ hl.config({
         rounding = 12,
         rounding_power = 2,
         active_opacity = 1.0,
-        inactive_opacity = 0.96,
+        inactive_opacity = c.dark and 0.94 or 0.96,
         shadow = {
             enabled = true,
             range = 16,
             render_power = 3,
-            color = c.rgba(c.overlay0, "55"),   -- soft shadow suits a light theme
+            color = c.dark and c.rgba(c.crust, "ee") or c.rgba(c.overlay0, "55"),
         },
         blur = {
             enabled = true,

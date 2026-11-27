@@ -1,0 +1,316 @@
+// NightDots — AGS styles (shared by both themes)
+@use "sass:color";
+
+// Palette — overridden by latte.scss / mocha.scss via `@use … with (...)`
+$base: #eff1f5 !default;
+$mantle: #e6e9ef !default;
+$crust: #dce0e8 !default;
+$surface0: #ccd0da !default;
+$surface1: #bcc0cc !default;
+$overlay0: #9ca0b0 !default;
+$text: #4c4f69 !default;
+$subtext0: #6c6f85 !default;
+$accent: #8839ef !default;
+$blue: #1e66f5 !default;
+$green: #40a02b !default;
+$peach: #fe640b !default;
+$on-accent: #eff1f5 !default;
+
+* {
+  font-family: "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 13px;
+}
+
+window.Bar {
+  background: transparent;
+  color: $text;
+
+  .bar-inner {
+    margin: 8px 12px 0 12px;
+    padding: 4px 8px;
+    border-radius: 14px;
+    background: color.change($base, $alpha: 0.9);
+    border: 1px solid $surface0;
+  }
+
+  button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 2px 8px;
+    border-radius: 10px;
+    color: $text;
+
+    &:hover {
+      background: $surface0;
+    }
+  }
+
+  .workspaces button {
+    min-width: 22px;
+    color: $overlay0;
+
+    &.focused {
+      background: $accent;
+      color: $on-accent;
+      font-weight: bold;
+    }
+  }
+
+  .title label {
+    color: $subtext0;
+  }
+
+  .clock {
+    font-weight: bold;
+
+    > button {
+      padding: 2px 14px;
+    }
+  }
+
+  .pill {
+    padding: 2px 10px;
+    border-radius: 10px;
+    background: $mantle;
+  }
+
+  .volume image {
+    color: $blue;
+  }
+
+  .battery image {
+    color: $green;
+  }
+}
+
+popover > contents {
+  background: $base;
+  border: 1px solid $accent;
+  border-radius: 12px;
+  color: $text;
+}
+
+// ── Launcher ────────────────────────────────────────────────
+window.Launcher {
+  background: transparent;
+
+  .launcher-box {
+    padding: 14px;
+    border-radius: 18px;
+    background: color.change($base, $alpha: 0.95);
+    border: 2px solid $accent;
+    box-shadow: 0 8px 28px color.change($overlay0, $alpha: 0.35);
+  }
+
+  entry.search {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: none;
+    background: $mantle;
+    color: $text;
+    font-size: 15px;
+    caret-color: $accent;
+  }
+
+  .results {
+    margin-top: 10px;
+  }
+
+  button.app {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+
+    .name { color: $text; font-weight: bold; }
+    .desc { color: $subtext0; font-size: 11px; }
+
+    &:hover, &:focus {
+      background: $surface0;
+    }
+  }
+}
+
+// ── Notifications ───────────────────────────────────────────
+window.Notifications {
+  background: transparent;
+
+  .notification {
+    margin: 10px 12px 0 0;
+    padding: 12px;
+    border-radius: 14px;
+    background: color.change($base, $alpha: 0.96);
+    border: 1px solid $surface0;
+    border-left: 4px solid $accent;
+    color: $text;
+
+    &.low { border-left-color: $overlay0; }
+    &.critical { border-left-color: $peach; }
+
+    .header {
+      color: $subtext0;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .summary { font-weight: bold; }
+    .body { color: $subtext0; margin-top: 2px; }
+    .image { border-radius: 8px; }
+
+    button {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      border-radius: 8px;
+      padding: 2px 6px;
+      color: $text;
+
+      &:hover { background: $surface0; }
+    }
+
+    .actions {
+      margin-top: 10px;
+
+      button {
+        background: $mantle;
+        padding: 6px;
+      }
+    }
+  }
+}
+
+// ── Bar: system button ──────────────────────────────────────
+window.Bar .system .notif-count {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: $accent;
+  color: $on-accent;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+// ── Quick settings ──────────────────────────────────────────
+window.QuickSettings {
+  background: transparent;
+
+  .qs {
+    margin: 10px 12px 0 0;
+    padding: 14px;
+    border-radius: 18px;
+    background: color.change($base, $alpha: 0.96);
+    border: 1px solid $surface0;
+    color: $text;
+  }
+
+  button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 10px;
+    color: $text;
+    &:hover { background: $surface0; }
+  }
+
+  .header {
+    .user { font-weight: bold; font-size: 14px; }
+    .host { color: $subtext0; font-size: 11px; }
+  }
+
+  .icon-btn {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+    background: $mantle;
+    &.danger.active, &.danger:hover { background: $peach; color: $on-accent; }
+  }
+
+  .power-row {
+    margin-top: 10px;
+    button {
+      padding: 8px 4px;
+      background: $mantle;
+      font-size: 11px;
+      &:hover { background: $accent; color: $on-accent; }
+    }
+  }
+
+  .tile {
+    border-radius: 14px;
+    background: $mantle;
+
+    .tile-main { padding: 10px 12px; border-radius: 14px; }
+    .tile-more { padding: 0 8px; border-radius: 0 14px 14px 0; }
+    .title { font-weight: bold; }
+    .subtitle { color: $subtext0; font-size: 11px; }
+
+    &.active {
+      background: $accent;
+      button, label, image { color: $on-accent; }
+      .subtitle { color: color.change($on-accent, $alpha: 0.8); }
+      button:hover { background: color.change($on-accent, $alpha: 0.15); }
+    }
+  }
+
+  .sliders {
+    padding: 6px 8px;
+    border-radius: 14px;
+    background: $mantle;
+  }
+
+  .slider-icon { margin: 0 9px; }
+
+  scale {
+    trough {
+      min-height: 8px;
+      border-radius: 4px;
+      background: $surface0;
+    }
+    highlight {
+      border-radius: 4px;
+      background: $accent;
+    }
+    slider {
+      min-width: 16px;
+      min-height: 16px;
+      border-radius: 8px;
+      background: $base;
+      border: 2px solid $accent;
+      box-shadow: none;
+    }
+  }
+
+  .media {
+    padding: 10px;
+    border-radius: 14px;
+    background: $mantle;
+    .title { font-weight: bold; }
+    .artist { color: $subtext0; font-size: 11px; }
+    .cover { color: $accent; }
+  }
+
+  .notif-center {
+    .section { font-weight: bold; }
+    .empty { color: $subtext0; padding: 16px; }
+    .clear { padding: 2px 10px; background: $mantle; font-size: 11px; }
+
+    // Cards reuse the popup styles, minus the outer margin
+    .notification {
+      margin: 0;
+      padding: 12px;
+      border-radius: 14px;
+      background: $mantle;
+      border: none;
+      border-left: 4px solid $accent;
+      &.low { border-left-color: $overlay0; }
+      &.critical { border-left-color: $peach; }
+      .header { color: $subtext0; font-size: 11px; margin-bottom: 6px; }
+      .summary { font-weight: bold; }
+      .body { color: $subtext0; }
+      .actions { margin-top: 8px; button { background: $base; padding: 6px; } }
+    }
+  }
+}
