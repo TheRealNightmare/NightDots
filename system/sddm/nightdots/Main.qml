@@ -25,7 +25,7 @@ Rectangle {
     readonly property color onAccent: dark ? "#11111b" : "#eff1f5"
     readonly property color red:      dark ? "#f38ba8" : "#d20f39"
     readonly property color yellow:   dark ? "#f9e2af" : "#df8e1d"
-    readonly property string fontName: config.Font ? String(config.Font) : "JetBrainsMono Nerd Font"
+    readonly property string fontName: config.Font ? String(config.Font) : "Inter"
     readonly property real s: Math.max(0.6, Math.min(stage.width / 1920, stage.height / 1080))   // scale for small/large screens
 
     color: base

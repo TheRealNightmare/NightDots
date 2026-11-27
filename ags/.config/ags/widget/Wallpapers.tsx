@@ -33,7 +33,11 @@ export default function Wallpapers() {
       .filter((l) => l.includes("\t"))
       .map((l) => {
         const [type, path, thumb] = l.split("\t")
-        return { type: type as Wall["type"], path, thumb, name: GLib.path_get_basename(path) }
+        const base = GLib.path_get_basename(path)
+        // built-in loops: "mocha-lofi-rain.mp4" -> "Lofi rain · dark"
+        const m = base.match(/^(latte|mocha)-(.+)\.mp4$/)
+        const name = m ? `${m[2].replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())} · ${m[1] === "mocha" ? "dark" : "light"}` : base
+        return { type: type as Wall["type"], path, thumb, name }
       })
     setItems(list)
     setLoading(false)

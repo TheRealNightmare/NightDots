@@ -18,9 +18,13 @@ $red: #d20f39 !default;
 $on-accent: #eff1f5 !default;
 
 * {
-  font-family: "JetBrainsMono Nerd Font", sans-serif;
+  font-family: "Inter", "Inter Variable", "JetBrainsMono Nerd Font", sans-serif;
   font-size: 13px;
+  font-feature-settings: "tnum", "cv11";   // tabular numbers: clock and % don't jiggle
 }
+
+// Monospace where alignment matters (keybind labels)
+.mono, .keys { font-family: "JetBrainsMono Nerd Font", monospace; }
 
 window.Bar {
   background: transparent;
@@ -63,7 +67,8 @@ window.Bar {
   }
 
   .clock {
-    font-weight: bold;
+    font-weight: 600;
+    letter-spacing: 0.2px;
 
     > button {
       padding: 2px 14px;

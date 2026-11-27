@@ -96,7 +96,9 @@ qt6-declarative
 xorg-server
 
 # Fonts / icons / theme
+inter-font
 ttf-jetbrains-mono-nerd
+ttf-nerd-fonts-symbols
 noto-fonts
 noto-fonts-emoji
 noto-fonts-cjk

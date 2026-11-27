@@ -10,7 +10,7 @@
 set -euo pipefail
 
 DOTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STOW_PKGS=(hypr kitty zsh starship ags nvim tmux wallpapers scripts apps)
+STOW_PKGS=(hypr kitty zsh starship ags nvim tmux wallpapers scripts apps fonts)
 BACKUP_DIR="$HOME/.nightdots-backup/$(date +%Y%m%d-%H%M%S)"
 HYPR_DIR="$DOTS/hypr/.config/hypr"
 HOST=""
@@ -246,8 +246,15 @@ ok "Theme: $theme  (switch any time with Super+Shift+T or: nightdots-theme toggl
 "$HOME/.local/bin/nightdots-avatar" sync || warn "Avatar sync failed (is imagemagick installed?)"
 [[ -f "$HOME/.cache/nightdots/avatar-round.png" ]] && sudo install -Dm644 "$HOME/.cache/nightdots/avatar-round.png" "/usr/share/sddm/faces/$USER.face.icon"
 
-# Fonts for GTK apps
-command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface font-name 'Noto Sans 11' 2>/dev/null || true
+# Fonts: Inter for apps, JetBrains Mono Nerd for code (fontconfig handles the rest)
+command -v fc-cache >/dev/null && fc-cache -f >/dev/null 2>&1
+if command -v gsettings >/dev/null; then
+    gsettings set org.gnome.desktop.interface font-name 'Inter, Inter Variable 11' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface document-font-name 'Inter, Inter Variable 11' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface font-antialiasing 'grayscale' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface font-hinting 'slight' 2>/dev/null || true
+fi
 
 echo
 ok "NightDots installed. Reboot, pick Hyprland on the login screen, and press Super+Return for a terminal."

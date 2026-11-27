@@ -4,13 +4,14 @@
 #
 #  nightdots-wall set <file>   image (png/jpg/webp/gif) or video (mp4/webm/mkv/mov)
 #  nightdots-wall random       random pick from ~/Pictures/Wallpapers
-#  nightdots-wall default      back to the theme's default wallpaper
+#  nightdots-wall default      back to the theme's default (live: night sky / aurora waves)
 #  nightdots-wall restore      re-apply the saved wallpaper (used at login)
 #  nightdots-wall pause|resume pause/resume a video wallpaper
 #  nightdots-wall list         "type<TAB>path<TAB>thumbnail" lines (for the AGS picker)
 #  nightdots-wall current      print the saved wallpaper
 #
 #  Wallpaper folder: $NIGHTDOTS_WALL_DIR or ~/Pictures/Wallpapers
+#  Built-in live stack: ~/.local/share/wallpapers/live/*.mp4 (made by tools/livewalls)
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 # shellcheck source=../share/nightdots/lib.sh
@@ -18,6 +19,7 @@ source "$HOME/.local/share/nightdots/lib.sh"
 
 WALL_DIR="${NIGHTDOTS_WALL_DIR:-$HOME/Pictures/Wallpapers}"
 DEFAULTS="$HOME/.local/share/wallpapers"
+LIVE="$DEFAULTS/live"
 STILL="$ND_CACHE/wall-still.png"
 THUMBS="$ND_CACHE/thumbs"
 SOCK="${XDG_RUNTIME_DIR:-/tmp}/nightdots-mpv.sock"
@@ -26,7 +28,12 @@ mkdir -p "$THUMBS"
 is_video() { [[ "${1,,}" =~ \.(mp4|webm|mkv|mov|avi|m4v)$ ]]; }
 is_media() { [[ "${1,,}" =~ \.(png|jpe?g|webp|gif|bmp|avif|mp4|webm|mkv|mov|avi|m4v)$ ]]; }
 
-theme_default() { echo "$DEFAULTS/nightdots-$(nd_get theme latte).png"; }
+theme_default() {  # live default when available, otherwise the still
+    local theme live
+    theme="$(nd_get theme latte)"
+    [[ "$theme" == mocha ]] && live="$LIVE/mocha-nightsky.mp4" || live="$LIVE/latte-waves.mp4"
+    if [[ -f "$live" ]]; then echo "$live"; else echo "$DEFAULTS/nightdots-$theme.png"; fi
+}
 
 resolve() {  # saved choice -> real file
     local w; w="$(nd_get wallpaper default)"
@@ -109,7 +116,8 @@ thumb_for() {  # cached 320x180 thumbnail path for a file
 
 list_files() {
     {
-        find "$DEFAULTS" -maxdepth 1 -type f -name 'nightdots-*.png' 2>/dev/null
+        find "$DEFAULTS" -maxdepth 1 -name 'nightdots-*.png' 2>/dev/null
+        find "$LIVE" -maxdepth 1 -name '*.mp4' 2>/dev/null
         [[ -d "$WALL_DIR" ]] && find -L "$WALL_DIR" -maxdepth 2 -type f 2>/dev/null
     } | while IFS= read -r f; do is_media "$f" && echo "$f"; done | sort -u
 }
