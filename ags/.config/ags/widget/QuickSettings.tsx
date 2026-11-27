@@ -10,6 +10,7 @@ import AstalBluetooth from "gi://AstalBluetooth"
 import AstalMpris from "gi://AstalMpris"
 import AstalNotifd from "gi://AstalNotifd"
 import { Card } from "./Notifications"
+import { CACHE, fileExists, setting } from "../lib/util"
 
 const sh = (cmd: string) => execAsync(["bash", "-c", cmd]).catch(print)
 
@@ -38,7 +39,11 @@ function Header() {
   return (
     <box orientation={Gtk.Orientation.VERTICAL}>
       <box class="header" spacing={8}>
-        <image iconName="avatar-default-symbolic" pixelSize={28} />
+        {fileExists(`${CACHE}/avatar-round.png`) ? (
+          <image class="avatar" file={`${CACHE}/avatar-round.png`} pixelSize={40} />
+        ) : (
+          <image iconName="avatar-default-symbolic" pixelSize={28} />
+        )}
         <box orientation={Gtk.Orientation.VERTICAL} hexpand valign={Gtk.Align.CENTER}>
           <label class="user" xalign={0} label={GLib.get_real_name() || GLib.get_user_name()} />
           <label class="host" xalign={0} label={GLib.get_host_name()} />
@@ -167,6 +172,75 @@ function DndTile() {
       active={dnd}
       onToggle={() => (notifd.dontDisturb = !notifd.dontDisturb)}
     />
+  )
+}
+
+// Night light: auto (sunset→sunrise) / on / off
+function NightLightTile() {
+  const read = () => ({ mode: setting("nightlight", "auto"), active: setting("nightlight-active", "off") === "on" })
+  const [state, setState] = createState(read())
+  onOpen.push(() => setState(read()))
+
+  return (
+    <Tile
+      icon="night-light-symbolic"
+      title="Night light"
+      subtitle={state.as((s) => (s.mode === "auto" ? `Auto · ${s.active ? "on" : "off"}` : s.mode === "on" ? "On" : "Off"))}
+      active={state.as((s) => s.active)}
+      onToggle={async () => {
+        await sh("nightdots-nightlight cycle --quiet")
+        setState(read())
+      }}
+    />
+  )
+}
+
+// Performance: auto / normal / saver / gaming
+function PerfTile() {
+  const read = () => ({ mode: setting("perf", "auto"), active: setting("perf-active", "normal") })
+  const [state, setState] = createState(read())
+  onOpen.push(() => setState(read()))
+  const icons: Record<string, string> = {
+    normal: "power-profile-balanced-symbolic",
+    saver: "power-profile-power-saver-symbolic",
+    gaming: "power-profile-performance-symbolic",
+  }
+
+  return (
+    <Tile
+      icon={state.as((s) => icons[s.active] ?? icons.normal)}
+      title="Performance"
+      subtitle={state.as((s) => (s.mode === "auto" ? `Auto · ${s.active}` : s.mode[0].toUpperCase() + s.mode.slice(1)))}
+      active={state.as((s) => s.active !== "normal")}
+      onToggle={async () => {
+        await sh("nightdots-perf cycle --quiet")
+        setState(read())
+      }}
+    />
+  )
+}
+
+// One-tap actions (each closes the panel first)
+function Actions() {
+  const actions: [string, string, string][] = [
+    ["camera-photo-symbolic", "Screenshot", "sleep 0.4; nightdots-shot region"],
+    ["media-record-symbolic", "Record", "sleep 0.4; nightdots-record region"],
+    ["preferences-desktop-wallpaper-symbolic", "Wallpaper", "ags toggle wallpapers"],
+    ["face-smile-symbolic", "Emoji", "ags toggle emoji"],
+    ["view-grid-symbolic", "Overview", "ags toggle overview"],
+    ["input-keyboard-symbolic", "Keys", "ags toggle cheatsheet"],
+  ]
+  return (
+    <box class="actions-row" spacing={6} homogeneous>
+      {actions.map(([icon, label, cmd]) => (
+        <button tooltipText={label} onClicked={() => { hide(); sh(cmd) }}>
+          <box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
+            <image iconName={icon} pixelSize={18} />
+            <label label={label} />
+          </box>
+        </button>
+      ))}
+    </box>
   )
 }
 
@@ -329,7 +403,12 @@ export default function QuickSettings() {
         </box>
         <box spacing={8} homogeneous>
           <DndTile />
+          <NightLightTile />
         </box>
+        <box spacing={8} homogeneous>
+          <PerfTile />
+        </box>
+        <Actions />
         <box class="sliders" orientation={Gtk.Orientation.VERTICAL} spacing={4}>
           {wp.defaultSpeaker && <VolumeSlider endpoint={wp.defaultSpeaker} fallbackIcon="audio-volume-high-symbolic" />}
           {wp.defaultMicrophone && <VolumeSlider endpoint={wp.defaultMicrophone} fallbackIcon="audio-input-microphone-symbolic" />}

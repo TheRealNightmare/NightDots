@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  nightdots-wall — static + live (video) wallpapers
+#
+#  nightdots-wall set <file>   image (png/jpg/webp/gif) or video (mp4/webm/mkv/mov)
+#  nightdots-wall random       random pick from ~/Pictures/Wallpapers
+#  nightdots-wall default      back to the theme's default wallpaper
+#  nightdots-wall restore      re-apply the saved wallpaper (used at login)
+#  nightdots-wall pause|resume pause/resume a video wallpaper
+#  nightdots-wall list         "type<TAB>path<TAB>thumbnail" lines (for the AGS picker)
+#  nightdots-wall current      print the saved wallpaper
+#
+#  Wallpaper folder: $NIGHTDOTS_WALL_DIR or ~/Pictures/Wallpapers
+# ─────────────────────────────────────────────────────────────
+set -euo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+WALL_DIR="${NIGHTDOTS_WALL_DIR:-$HOME/Pictures/Wallpapers}"
+DEFAULTS="$HOME/.local/share/wallpapers"
+STILL="$ND_CACHE/wall-still.png"
+THUMBS="$ND_CACHE/thumbs"
+SOCK="${XDG_RUNTIME_DIR:-/tmp}/nightdots-mpv.sock"
+mkdir -p "$THUMBS"
+
+is_video() { [[ "${1,,}" =~ \.(mp4|webm|mkv|mov|avi|m4v)$ ]]; }
+is_media() { [[ "${1,,}" =~ \.(png|jpe?g|webp|gif|bmp|avif|mp4|webm|mkv|mov|avi|m4v)$ ]]; }
+
+theme_default() { echo "$DEFAULTS/nightdots-$(nd_get theme latte).png"; }
+
+resolve() {  # saved choice -> real file
+    local w; w="$(nd_get wallpaper default)"
+    if [[ "$w" == default || ! -f "$w" ]]; then theme_default; else echo "$w"; fi
+}
+
+# A still frame used by the lock screen, the login screen and as a backdrop under videos
+make_still() {
+    local src="$1"
+    if is_video "$src"; then
+        ffmpeg -nostdin -loglevel error -y -ss 1 -i "$src" -frames:v 1 -vf "scale='min(2560,iw)':-2" "$STILL" 2>/dev/null \
+            || ffmpeg -nostdin -loglevel error -y -i "$src" -frames:v 1 "$STILL"
+    elif [[ "${src,,}" == *.png ]]; then
+        cp -f "$src" "$STILL"
+    else
+        ffmpeg -nostdin -loglevel error -y -i "$src" -frames:v 1 -vf "scale='min(2560,iw)':-2" "$STILL"
+    fi
+    ln -sfn "$STILL" "$DEFAULTS/current.png"
+    # Login screen copy (folder created by install.sh, owned by you)
+    if [[ -w "$ND_SHARED" ]]; then
+        cp -f "$STILL" "$ND_SHARED/login-bg.png"
+        chmod 644 "$ND_SHARED/login-bg.png"
+    fi
+}
+
+video_cmd() {  # send a JSON command to the running video wallpaper
+    [[ -S "$SOCK" ]] || return 0
+    if command -v socat >/dev/null; then
+        printf '%s\n' "$1" | socat - "UNIX-CONNECT:$SOCK" >/dev/null 2>&1 || true
+    fi
+}
+
+ensure_awww() {
+    if ! pgrep -x awww-daemon >/dev/null; then
+        setsid -f awww-daemon >/dev/null 2>&1
+        for _ in 1 2 3 4 5 6 7 8 9 10; do awww query >/dev/null 2>&1 && break; sleep 0.2; done
+    fi
+}
+
+apply() {  # apply <file> <animate:0|1>
+    local src="$1" animate="$2"
+    make_still "$src"
+    nd_in_hyprland || return 0
+    ensure_awww
+
+    if is_video "$src"; then
+        # Still frame underneath so there's no flash while mpv starts
+        awww img "$STILL" --transition-type none >/dev/null 2>&1 || true
+        pkill -x mpvpaper 2>/dev/null || true
+        rm -f "$SOCK"
+        # -p pauses automatically while a fullscreen window covers the wallpaper
+        mpvpaper -f -p -o "no-audio --loop-file=inf --hwdec=auto --panscan=1.0 --input-ipc-server=$SOCK" '*' "$src" \
+            >/dev/null 2>&1
+        # Saver/gaming modes keep video wallpapers paused
+        if [[ "$(nd_get perf-active normal)" != normal ]]; then
+            sleep 1; video_cmd '{"command":["set_property","pause",true]}'
+        fi
+    else
+        pkill -x mpvpaper 2>/dev/null || true
+        if (( animate )); then
+            awww img "$src" --transition-type grow --transition-pos 0.85,0.95 \
+                --transition-duration 1.2 --transition-fps 60 >/dev/null 2>&1
+        else
+            awww img "$src" --transition-type none >/dev/null 2>&1
+        fi
+    fi
+}
+
+thumb_for() {  # cached 320x180 thumbnail path for a file
+    local src="$1" key out
+    key="$(printf '%s:%s' "$src" "$(stat -c %Y "$src")" | md5sum | cut -c1-16)"
+    out="$THUMBS/$key.png"
+    if [[ ! -f "$out" ]]; then
+        local seek=(); is_video "$src" && seek=(-ss 1)
+        ffmpeg -nostdin -loglevel error -y "${seek[@]}" -i "$src" -frames:v 1 \
+            -vf "scale=320:180:force_original_aspect_ratio=increase,crop=320:180" "$out" 2>/dev/null || true
+    fi
+    echo "$out"
+}
+
+list_files() {
+    {
+        find "$DEFAULTS" -maxdepth 1 -type f -name 'nightdots-*.png' 2>/dev/null
+        [[ -d "$WALL_DIR" ]] && find -L "$WALL_DIR" -maxdepth 2 -type f 2>/dev/null
+    } | while IFS= read -r f; do is_media "$f" && echo "$f"; done | sort -u
+}
+
+cmd="${1:-current}"
+case "$cmd" in
+    set)
+        file="$(realpath "${2:?usage: nightdots-wall set <file>}")"
+        [[ -f "$file" ]] || { echo "Not a file: $file" >&2; exit 1; }
+        nd_set wallpaper "$file"
+        apply "$file" 1
+        ;;
+    random)
+        mapfile -t files < <(list_files | grep -v "$DEFAULTS/nightdots-" || true)
+        (( ${#files[@]} )) || { nd_notify "No wallpapers" "Put images or videos in $WALL_DIR"; exit 1; }
+        file="${files[RANDOM % ${#files[@]}]}"
+        nd_set wallpaper "$file"
+        apply "$file" 1
+        ;;
+    default)
+        nd_set wallpaper default
+        apply "$(theme_default)" 1
+        ;;
+    restore)
+        apply "$(resolve)" 0
+        ;;
+    theme-changed)  # called by nightdots-theme: only the default wallpaper follows the theme
+        [[ "$(nd_get wallpaper default)" == default ]] && apply "$(theme_default)" 1 || make_still "$(resolve)"
+        ;;
+    pause)  video_cmd '{"command":["set_property","pause",true]}' ;;
+    resume) video_cmd '{"command":["set_property","pause",false]}' ;;
+    list)
+        list_files | while IFS= read -r f; do
+            t=image; is_video "$f" && t=video
+            printf '%s\t%s\t%s\n' "$t" "$f" "$(thumb_for "$f")"
+        done
+        ;;
+    current) resolve ;;
+    -h|--help) sed -n '2,15p' "$0" ;;
+    *) echo "Unknown command: $cmd (see --help)" >&2; exit 1 ;;
+esac

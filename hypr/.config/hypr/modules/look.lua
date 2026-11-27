@@ -1,46 +1,57 @@
 -- Gaps, borders, blur, rounding and animations.
+-- Effects scale with the performance mode written by `nightdots-perf`:
+--   normal  everything on
+--   saver   no blur / shadows / animations (battery)
+--   gaming  saver + no gaps / rounding, tearing allowed
 local c = require("modules/colors")
+local perf = require("modules/state").read("perf-active", "normal")
+
+local light  = perf ~= "normal"
+local gaming = perf == "gaming"
 
 hl.config({
     general = {
-        gaps_in = 5,
-        gaps_out = 12,
-        border_size = 2,
+        gaps_in = gaming and 0 or 5,
+        gaps_out = gaming and 0 or 12,
+        border_size = gaming and 1 or 2,
         col = {
             active_border = { colors = { c.rgba(c.accent), c.rgba(c.accent2) }, angle = 45 },
             inactive_border = c.rgba(c.surface2, "aa"),
         },
         resize_on_border = true,
-        allow_tearing = false,
+        allow_tearing = gaming,
         layout = "dwindle",
     },
 
     decoration = {
-        rounding = 12,
+        rounding = gaming and 0 or 12,
         rounding_power = 2,
         active_opacity = 1.0,
-        inactive_opacity = c.dark and 0.94 or 0.96,
+        inactive_opacity = light and 1.0 or (c.dark and 0.94 or 0.96),
         shadow = {
-            enabled = true,
+            enabled = not light,
             range = 16,
             render_power = 3,
             color = c.dark and c.rgba(c.crust, "ee") or c.rgba(c.overlay0, "55"),
         },
         blur = {
-            enabled = true,
+            enabled = not light,
             size = 6,
             passes = 3,
             vibrancy = 0.17,
+            new_optimizations = true,
+            xray = false,
         },
     },
 
-    animations = { enabled = true },
+    animations = { enabled = not light },
 
     dwindle = { preserve_split = true },
 
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo = true,
+        vfr = true,                    -- don't redraw when nothing changes (saves power)
     },
 })
 

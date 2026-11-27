@@ -1,9 +1,0 @@
-/* Catppuccin Latte */
-* {
-    bg: #eff1f5f0;
-    bg-alt: #ccd0da;
-    fg: #4c4f69;
-    accent: #8839ef;
-    muted: #9ca0b0;
-    on-accent: #eff1f5;
-}

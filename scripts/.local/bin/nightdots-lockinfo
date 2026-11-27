@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  nightdots-lockinfo — text/images for the lock screen and widgets
+#
+#  greeting   "Good evening, Mirazul"
+#  name       your first name
+#  date       "Friday, 27 November"
+#  weather    "☀️ +29°C" (auto location, cached 15 min; empty if offline)
+#  battery    "󰁹 82%" (empty on desktops)
+#  media      "Title · Artist" of the playing track (empty if nothing plays)
+#  art        path to the playing track's cover art (or a blank image)
+#  avatar     path to your avatar (~/.face)
+# ─────────────────────────────────────────────────────────────
+set -uo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+BLANK="$HOME/.local/share/nightdots/blank.png"
+
+first_name() {
+    local full
+    full="$(getent passwd "${USER:-$(id -un)}" | cut -d: -f5 | cut -d, -f1)"
+    full="${full:-${USER:-$(id -un)}}"
+    echo "${full%% *}"
+}
+
+case "${1:-}" in
+    greeting)
+        h=$((10#$(date +%H)))
+        if   (( h < 5 ));  then g="Good night"
+        elif (( h < 12 )); then g="Good morning"
+        elif (( h < 17 )); then g="Good afternoon"
+        elif (( h < 21 )); then g="Good evening"
+        else                    g="Good night"
+        fi
+        echo "$g, $(first_name)"
+        ;;
+    name) first_name ;;
+    date) date +"%A, %d %B" ;;
+    weather)
+        cache="$ND_CACHE/weather"
+        if [[ ! -s "$cache" ]] || (( $(date +%s) - $(stat -c %Y "$cache") > 900 )); then
+            w="$(curl -fsS --max-time 4 'https://wttr.in/?format=%c%t' 2>/dev/null || true)"
+            # wttr returns an HTML/error message when overloaded; keep only short answers
+            if [[ -n "$w" && ${#w} -lt 24 && "$w" != *"Unknown"* ]]; then
+                echo "$w" | sed 's/+//; s/  */ /g' > "$cache"
+            fi
+        fi
+        cat "$cache" 2>/dev/null || true
+        ;;
+    battery)
+        for b in /sys/class/power_supply/BAT*; do
+            [[ -r "$b/capacity" ]] || continue
+            cap="$(cat "$b/capacity")"; st="$(cat "$b/status" 2>/dev/null)"
+            icons=(󰂎 󰁺 󰁻 󰁼 󰁽 󰁾 󰁿 󰂀 󰂁 󰂂 󰁹)
+            icon="${icons[$((cap / 10))]}"
+            [[ "$st" == Charging ]] && icon="󰂄"
+            echo "$icon $cap%"
+            break
+        done
+        ;;
+    media)
+        command -v playerctl >/dev/null || exit 0
+        [[ "$(playerctl status 2>/dev/null)" == Playing ]] || exit 0
+        t="$(playerctl metadata title 2>/dev/null)"; a="$(playerctl metadata artist 2>/dev/null)"
+        [[ -n "$t" ]] && echo "󰎈  $t${a:+  ·  $a}"
+        ;;
+    art)
+        out="$ND_CACHE/lock-art.png"
+        url=""
+        if command -v playerctl >/dev/null && [[ "$(playerctl status 2>/dev/null)" == Playing ]]; then
+            url="$(playerctl metadata mpris:artUrl 2>/dev/null || true)"
+        fi
+        if [[ -z "$url" ]]; then echo "$BLANK"; exit 0; fi
+        if [[ "$(cat "$out.src" 2>/dev/null)" != "$url" ]]; then
+            tmp="$ND_CACHE/lock-art.tmp"
+            case "$url" in
+                file://*) cp -f "${url#file://}" "$tmp" 2>/dev/null ;;
+                http*)    curl -fsSL --max-time 4 "$url" -o "$tmp" 2>/dev/null ;;
+            esac
+            if [[ -s "$tmp" ]] && ffmpeg -nostdin -loglevel error -y -i "$tmp" \
+                   -vf "scale=256:256:force_original_aspect_ratio=increase,crop=256:256" "$out"; then
+                echo "$url" > "$out.src"
+            else
+                echo "$BLANK"; exit 0
+            fi
+        fi
+        echo "$out"
+        ;;
+    avatar)
+        [[ -f "$HOME/.face" ]] && echo "$HOME/.face" || echo "$HOME/.local/share/nightdots/avatar.png"
+        ;;
+    *) sed -n '2,14p' "$0" ;;
+esac

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  nightdots-perf — performance modes
+#
+#  auto     normal on AC power, saver on battery        (default)
+#  normal   full effects: blur, shadows, animations, live wallpaper
+#  saver    no blur/shadows/animations, video wallpaper paused, power-saver profile
+#  gaming   saver + no gaps/rounding, screen tearing allowed, performance profile
+#
+#  nightdots-perf set <mode> | cycle | gaming (toggle) | apply | status
+# ─────────────────────────────────────────────────────────────
+set -euo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+quiet=0
+[[ " $* " == *" --quiet "* ]] && quiet=1
+
+resolve() {
+    local m; m="$(nd_get perf auto)"
+    if [[ "$m" == auto ]]; then
+        nd_on_battery && echo saver || echo normal
+    else
+        echo "$m"
+    fi
+}
+
+apply() {
+    local active old
+    active="$(resolve)"
+    old="$(nd_get perf-active normal)"
+    nd_set perf-active "$active"
+    [[ "$active" == "$old" && "${1:-}" != force ]] && return 0
+
+    # Hyprland re-reads perf-active in modules/look.lua
+    nd_in_hyprland && hyprctl reload >/dev/null 2>&1 || true
+
+    if [[ "$active" == normal ]]; then
+        "$HOME/.local/bin/nightdots-wall" resume 2>/dev/null || true
+    else
+        "$HOME/.local/bin/nightdots-wall" pause 2>/dev/null || true
+    fi
+
+    if command -v powerprofilesctl >/dev/null; then
+        case "$active" in
+            saver)  powerprofilesctl set power-saver 2>/dev/null || true ;;
+            gaming) powerprofilesctl set performance 2>/dev/null || powerprofilesctl set balanced 2>/dev/null || true ;;
+            *)      powerprofilesctl set balanced 2>/dev/null || true ;;
+        esac
+    fi
+
+    (( quiet )) || nd_notify "Performance: $active" "Mode setting: $(nd_get perf auto)" "power-profile-balanced-symbolic"
+}
+
+case "${1:-status}" in
+    set)
+        case "${2:-}" in auto|normal|saver|gaming) ;; *) echo "Modes: auto normal saver gaming" >&2; exit 1 ;; esac
+        nd_set perf "$2"; apply force ;;
+    cycle)
+        case "$(nd_get perf auto)" in
+            auto) n=normal ;; normal) n=saver ;; saver) n=gaming ;; *) n=auto ;;
+        esac
+        nd_set perf "$n"; apply force ;;
+    gaming)
+        if [[ "$(nd_get perf auto)" == gaming ]]; then
+            nd_set perf "$(nd_get perf-before-gaming auto)"
+        else
+            nd_set perf-before-gaming "$(nd_get perf auto)"
+            nd_set perf gaming
+        fi
+        apply force ;;
+    apply)  apply ;;
+    status) echo "$(nd_get perf auto) $(resolve)" ;;
+    -h|--help) sed -n '2,12p' "$0" ;;
+    *) echo "Unknown command (see --help)" >&2; exit 1 ;;
+esac

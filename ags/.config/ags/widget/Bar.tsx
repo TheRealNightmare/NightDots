@@ -2,6 +2,7 @@ import app from "ags/gtk4/app"
 import { Astal, Gtk, Gdk } from "ags/gtk4"
 import { createBinding, For, With } from "ags"
 import { createPoll } from "ags/time"
+import { CACHE, fileExists, sh } from "../lib/util"
 import GLib from "gi://GLib"
 import Pango from "gi://Pango"
 import AstalHyprland from "gi://AstalHyprland"
@@ -162,6 +163,19 @@ function SystemButton() {
   )
 }
 
+// Red "REC" pill while nightdots-record is running; click to stop
+function Recording() {
+  const recording = createPoll(false, 1000, () => fileExists(`${CACHE}/recording`))
+  return (
+    <button class="pill recording" visible={recording} onClicked={() => sh("nightdots-record stop")}>
+      <box spacing={6}>
+        <image iconName="media-record-symbolic" />
+        <label label="REC" />
+      </box>
+    </button>
+  )
+}
+
 // ── The bar window ───────────────────────────────────────────
 export default function Bar(gdkmonitor: Gdk.Monitor) {
   const { TOP, LEFT, RIGHT } = Astal.WindowAnchor
@@ -186,6 +200,7 @@ export default function Bar(gdkmonitor: Gdk.Monitor) {
           <Clock />
         </box>
         <box $type="end" spacing={8}>
+          <Recording />
           <Tray />
           <Volume />
           <Battery />

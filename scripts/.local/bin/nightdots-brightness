@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# nightdots-brightness up|down [step%] — change screen brightness and show the AGS OSD
+set -euo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+step="${2:-5}"
+case "${1:-}" in
+    up)   brightnessctl -q -e4 -n2 set "${step}%+" ;;
+    down) brightnessctl -q -e4 -n2 set "${step}%-" ;;
+    *)    echo "usage: nightdots-brightness up|down [step]" >&2; exit 1 ;;
+esac
+
+# brightnessctl -m: device,class,current,percent,max
+pct="$(brightnessctl -m | cut -d, -f4 | tr -d '%')"
+echo "brightness $pct" > "$ND_CACHE/osd"     # AGS watches this file

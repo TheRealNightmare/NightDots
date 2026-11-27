@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  nightdots-avatar — set the picture used by the lock screen,
+#  login screen and quick settings.
+#
+#  nightdots-avatar <image>   use your own photo (any size/format)
+#  nightdots-avatar default   back to the NightDots moon avatar
+#  nightdots-avatar sync      refresh the login-screen copy (used by install.sh)
+# ─────────────────────────────────────────────────────────────
+set -euo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+DEFAULT="$HOME/.local/share/nightdots/avatar.png"
+
+round() {  # round <in> <out> — square-crop and cut into a circle (transparent corners)
+    magick "$1" -resize 256x256^ -gravity center -extent 256x256 \
+        \( +clone -alpha extract -fill black -colorize 100 -fill white -draw "circle 128,128 128,0" \) \
+        -alpha off -compose CopyOpacity -composite "$2"
+}
+
+case "${1:-sync}" in
+    default) cp -f "$DEFAULT" "$HOME/.face" ;;
+    sync)    [[ -f "$HOME/.face" ]] || cp -f "$DEFAULT" "$HOME/.face" ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    *)
+        [[ -f "$1" ]] || { echo "Not a file: $1" >&2; exit 1; }
+        magick "$1" -auto-orient "$HOME/.face.png" && mv -f "$HOME/.face.png" "$HOME/.face"
+        ;;
+esac
+
+round "$HOME/.face" "$ND_CACHE/avatar-round.png"
+if [[ -w "$ND_SHARED" ]]; then
+    cp -f "$ND_CACHE/avatar-round.png" "$ND_SHARED/avatar.png"
+    chmod 644 "$ND_SHARED/avatar.png"
+fi
+[[ "${1:-sync}" == sync ]] || nd_notify "Avatar updated" "Lock screen, login screen and quick settings" "avatar-default-symbolic"

@@ -38,9 +38,22 @@ echo "$target" > "$STATE"
 # ── Relink per-app colour files ─────────────────────────────
 link() { if [[ -e "$(dirname "$2")/$1" ]]; then ln -sfn "$1" "$2"; fi; }
 link "catppuccin-$target.conf"     "$HOME/.config/kitty/current-theme.conf"
-link "themes/$target.rasi"         "$HOME/.config/rofi/current.rasi"
 link "themes/hyprlock-$target.conf" "$HOME/.config/hypr/hyprlock-colors.conf"
-link "nightdots-$target.png"       "$HOME/.local/share/wallpapers/current.png"
+
+# ── Login screen (folder created by install.sh) ─────────────
+if [[ -w /usr/local/share/nightdots ]]; then
+    printf '[General]\nMode=%s\n' "$([[ "$target" == mocha ]] && echo dark || echo light)" \
+        > /usr/local/share/nightdots/sddm-theme.conf
+fi
+
+# ── Wallpaper (the default wallpaper follows the theme) ─────
+if [[ -x "$HOME/.local/bin/nightdots-wall" ]]; then
+    if (( reload )); then
+        "$HOME/.local/bin/nightdots-wall" theme-changed || true
+    else
+        HYPRLAND_INSTANCE_SIGNATURE='' "$HOME/.local/bin/nightdots-wall" theme-changed || true
+    fi
+fi
 
 # ── GTK apps ────────────────────────────────────────────────
 if command -v gsettings >/dev/null; then
@@ -63,9 +76,6 @@ pgrep -x tmux  >/dev/null && tmux source-file ~/.config/tmux/tmux.conf 2>/dev/nu
 
 if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
     hyprctl reload >/dev/null 2>&1 || true                          # border colours, shadows
-
-    pkill -x swaybg 2>/dev/null || true
-    setsid -f swaybg -m fill -i "$HOME/.local/share/wallpapers/current.png" >/dev/null 2>&1
 
     if pgrep -f 'ags run' >/dev/null || pgrep -x gjs >/dev/null; then
         ags quit >/dev/null 2>&1 || true

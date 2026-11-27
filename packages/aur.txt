@@ -4,8 +4,8 @@
 aylurs-gtk-shell-git
 libastal-meta
 
-# Catppuccin login screen
-catppuccin-sddm-theme-latte
+# Video wallpapers
+mpvpaper
 
 # Browser
 brave-bin

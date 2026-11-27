@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  nightdots-daemon — tiny background loop started by Hyprland.
+#  Every 30 s: switch performance mode on AC/battery changes (when
+#  set to auto) and turn the night light on/off at sunset/sunrise.
+#  Uses ~0 CPU; only acts when something changes.
+# ─────────────────────────────────────────────────────────────
+set -uo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+# Only one copy per session
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/nightdots-daemon.lock"
+flock -n 9 || exit 0
+
+# Fresh session: force the first apply
+rm -f "$ND_CONFIG/perf-active" "$ND_CONFIG/nightlight-active"
+
+while true; do
+    "$HOME/.local/bin/nightdots-perf" apply --quiet >/dev/null 2>&1
+    "$HOME/.local/bin/nightdots-nightlight" apply --quiet >/dev/null 2>&1
+    sleep 30
+done

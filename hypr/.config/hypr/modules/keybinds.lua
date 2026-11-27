@@ -1,5 +1,6 @@
 -- ─────────────────────────────────────────────────────────────
 --  Keybinds — Super + HJKL for windows, Super + letter for apps.
+--  Every bind has a description; Super+/ shows them all.
 --  Change the app variables below to swap programs.
 -- ─────────────────────────────────────────────────────────────
 local mod = "SUPER"
@@ -8,92 +9,108 @@ local terminal    = "kitty"
 local browser     = "brave"
 local editor      = "code"
 local fileManager = "thunar"
-local launcher    = "ags toggle launcher"
-local lock        = "hyprlock"
 
-local function bind(keys, action, opts)
-    hl.bind(mod .. " + " .. keys, action, opts)
-end
 local exec = hl.dsp.exec_cmd
 
--- ── Apps ──────────────────────────────────────────────────────
-bind("T",       exec(terminal))
-bind("Return",  exec(terminal))
-bind("B",       exec(browser))
-bind("C",       exec(editor))
-bind("E",       exec(fileManager))
-bind("Space",   exec(launcher))
-bind("Escape",  exec(lock))
-bind("SHIFT + V", exec("cliphist list | rofi -dmenu -p clipboard | cliphist decode | wl-copy"))
-bind("A",         exec("ags toggle quicksettings"))   -- quick settings + notifications
-bind("SHIFT + T", exec("nightdots-theme toggle"))     -- light <-> dark
-bind("SHIFT + R", exec("ags quit; ags run"))         -- restart AGS
+-- key(keys, description, action[, opts]) — keys without the Super prefix
+local function key(keys, desc, action, opts)
+    opts = opts or {}
+    opts.description = desc
+    hl.bind(keys, action, opts)
+end
+local function sup(keys, desc, action, opts)
+    key(mod .. " + " .. keys, desc, action, opts)
+end
 
--- Screenshots: Print = region to clipboard, Shift+Print = full screen to ~/Pictures
-hl.bind("Print",         exec([[grim -g "$(slurp)" - | wl-copy]]))
-hl.bind("SHIFT + Print", exec([[mkdir -p ~/Pictures/Screenshots && grim ~/Pictures/Screenshots/$(date +%F_%H-%M-%S).png]]))
+-- ── Apps ──────────────────────────────────────────────────────
+sup("T",            "Terminal",                 exec(terminal))
+sup("Return",       "Terminal",                 exec(terminal))
+sup("B",            "Browser",                  exec(browser))
+sup("C",            "Code editor",              exec(editor))
+sup("E",            "File manager",             exec(fileManager))
+
+-- ── NightDots shell (AGS) ─────────────────────────────────────
+sup("Space",        "App launcher",             exec("ags toggle launcher"))
+sup("A",            "Quick settings",           exec("ags toggle quicksettings"))
+sup("W",            "Workspace overview",       exec("ags toggle overview"))
+sup("slash",        "Keybind cheatsheet",       exec("ags toggle cheatsheet"))
+sup("period",       "Emoji picker",             exec("ags toggle emoji"))
+sup("SHIFT + V",    "Clipboard history",        exec("ags toggle clipboard"))
+sup("SHIFT + W",    "Wallpaper picker",         exec("ags toggle wallpapers"))
+sup("CTRL + W",     "Random wallpaper",         exec("nightdots-wall random"))
+sup("SHIFT + T",    "Light / dark theme",       exec("nightdots-theme toggle"))
+sup("N",            "Night light: auto/on/off", exec("nightdots-nightlight cycle"))
+sup("SHIFT + G",    "Gaming mode on/off",       exec("nightdots-perf gaming"))
+sup("SHIFT + R",    "Restart AGS",              exec("ags quit; ags run"))
+sup("Escape",       "Lock screen",              exec("loginctl lock-session"))
+
+-- ── Screenshots & recording ───────────────────────────────────
+key("Print",            "Screenshot: area",         exec("nightdots-shot region"))
+key("SHIFT + Print",    "Screenshot: screen",       exec("nightdots-shot full"))
+key("ALT + Print",      "Screenshot: window",       exec("nightdots-shot window"))
+key("CTRL + Print",     "Screenshot: area + edit",  exec("nightdots-shot edit"))
+sup("ALT + R",          "Record area (again: stop)",   exec("nightdots-record region"))
+sup("ALT + SHIFT + R",  "Record screen (again: stop)", exec("nightdots-record full"))
 
 -- ── Windows ───────────────────────────────────────────────────
-bind("Q",          hl.dsp.window.close())
-bind("F",          hl.dsp.window.fullscreen())
-bind("V",          hl.dsp.window.float({ action = "toggle" }))
-bind("P",          hl.dsp.window.pseudo())
-bind("O",          hl.dsp.layout("togglesplit"))
-bind("SHIFT + E",  hl.dsp.exit())
+sup("Q",            "Close window",             hl.dsp.window.close())
+sup("F",            "Fullscreen",               hl.dsp.window.fullscreen())
+sup("V",            "Float / tile",             hl.dsp.window.float({ action = "toggle" }))
+sup("P",            "Pseudo-tile",              hl.dsp.window.pseudo())
+sup("O",            "Split direction",          hl.dsp.layout("togglesplit"))
+sup("SHIFT + E",    "Exit Hyprland",            hl.dsp.exit())
 
 -- Vim-style focus / move (arrows work too)
 local dirs = {
     H = "left", J = "down", K = "up", L = "right",
     left = "left", down = "down", up = "up", right = "right",
 }
-for key, dir in pairs(dirs) do
-    bind(key,              hl.dsp.focus({ direction = dir }))
-    bind("SHIFT + " .. key, hl.dsp.window.move({ direction = dir }))
+for k, dir in pairs(dirs) do
+    sup(k,               "Focus " .. dir, hl.dsp.focus({ direction = dir }))
+    sup("SHIFT + " .. k, "Move " .. dir,  hl.dsp.window.move({ direction = dir }))
 end
 
 -- Resize mode: Super+R, then HJKL/arrows, Esc or Enter to leave
-bind("R", hl.dsp.submap("resize"))
+sup("R", "Resize mode (HJKL, Esc)", hl.dsp.submap("resize"))
 hl.define_submap("resize", function()
     local step = 30
     local sizes = {
         H = { -step, 0 }, J = { 0, step }, K = { 0, -step }, L = { step, 0 },
         left = { -step, 0 }, down = { 0, step }, up = { 0, -step }, right = { step, 0 },
     }
-    for key, d in pairs(sizes) do
-        hl.bind(key, hl.dsp.window.resize({ x = d[1], y = d[2], relative = true }), { repeating = true })
+    for k, d in pairs(sizes) do
+        hl.bind(k, hl.dsp.window.resize({ x = d[1], y = d[2], relative = true }), { repeating = true })
     end
     hl.bind("Escape", hl.dsp.submap("reset"))
     hl.bind("Return", hl.dsp.submap("reset"))
 end)
 
 -- Mouse: Super + left-drag moves, Super + right-drag resizes
-bind("mouse:272", hl.dsp.window.drag(),   { mouse = true })
-bind("mouse:273", hl.dsp.window.resize(), { mouse = true })
+sup("mouse:272", "Drag to move",   hl.dsp.window.drag(),   { mouse = true })
+sup("mouse:273", "Drag to resize", hl.dsp.window.resize(), { mouse = true })
 
 -- ── Workspaces ────────────────────────────────────────────────
 for i = 1, 10 do
-    local key = i % 10
-    bind(tostring(key),             hl.dsp.focus({ workspace = i }))
-    bind("SHIFT + " .. key,         hl.dsp.window.move({ workspace = i }))
+    local k = tostring(i % 10)
+    sup(k,               "Workspace " .. i,         hl.dsp.focus({ workspace = i }))
+    sup("SHIFT + " .. k, "Move to workspace " .. i, hl.dsp.window.move({ workspace = i }))
 end
-bind("Tab",         hl.dsp.focus({ workspace = "e+1" }))
-bind("SHIFT + Tab", hl.dsp.focus({ workspace = "e-1" }))
-bind("mouse_down",  hl.dsp.focus({ workspace = "e+1" }))
-bind("mouse_up",    hl.dsp.focus({ workspace = "e-1" }))
-
--- Scratchpad
-bind("S",         hl.dsp.workspace.toggle_special("scratch"))
-bind("SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }))
+sup("Tab",          "Next workspace",           hl.dsp.focus({ workspace = "e+1" }))
+sup("SHIFT + Tab",  "Previous workspace",       hl.dsp.focus({ workspace = "e-1" }))
+sup("mouse_down",   "Next workspace",           hl.dsp.focus({ workspace = "e+1" }))
+sup("mouse_up",     "Previous workspace",       hl.dsp.focus({ workspace = "e-1" }))
+sup("S",            "Scratchpad",               hl.dsp.workspace.toggle_special("scratch"))
+sup("SHIFT + S",    "Send to scratchpad",       hl.dsp.window.move({ workspace = "special:scratch" }))
 
 -- ── Media / hardware keys (work on the lock screen too) ──────
-local media = { locked = true, repeating = true }
-hl.bind("XF86AudioRaiseVolume",  exec("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), media)
-hl.bind("XF86AudioLowerVolume",  exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      media)
-hl.bind("XF86AudioMute",         exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
-hl.bind("XF86AudioMicMute",      exec("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
-hl.bind("XF86MonBrightnessUp",   exec("brightnessctl -e4 -n2 set 5%+"), media)
-hl.bind("XF86MonBrightnessDown", exec("brightnessctl -e4 -n2 set 5%-"), media)
-hl.bind("XF86AudioPlay",  exec("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPause", exec("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioNext",  exec("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPrev",  exec("playerctl previous"),   { locked = true })
+local function held() return { locked = true, repeating = true } end
+key("XF86AudioRaiseVolume",  "Volume up",       exec("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), held())
+key("XF86AudioLowerVolume",  "Volume down",     exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      held())
+key("XF86AudioMute",         "Mute",            exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true })
+key("XF86AudioMicMute",      "Mute microphone", exec("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
+key("XF86MonBrightnessUp",   "Brightness up",   exec("nightdots-brightness up"),   held())
+key("XF86MonBrightnessDown", "Brightness down", exec("nightdots-brightness down"), held())
+key("XF86AudioPlay",  "Play / pause",   exec("playerctl play-pause"), { locked = true })
+key("XF86AudioPause", "Play / pause",   exec("playerctl play-pause"), { locked = true })
+key("XF86AudioNext",  "Next track",     exec("playerctl next"),       { locked = true })
+key("XF86AudioPrev",  "Previous track", exec("playerctl previous"),   { locked = true })

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  nightdots-record — screen recording toggle
+#
+#  nightdots-record region   start recording a selected area  (Super+Alt+R)
+#  nightdots-record full     start recording the focused screen (Super+Alt+Shift+R)
+#  nightdots-record stop     stop (running either command again also stops)
+#
+#  Uses gpu-screen-recorder (NVIDIA NVENC / AMD+Intel VA-API, very low
+#  overhead); falls back to wf-recorder. Saves to ~/Videos/Recordings.
+# ─────────────────────────────────────────────────────────────
+set -euo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+STATE="$ND_CACHE/recording"     # exists while recording (the AGS bar watches it)
+DIR="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")/Recordings"
+mkdir -p "$DIR"
+
+stop() {
+    local pid file
+    read -r pid file < "$STATE" || true
+    rm -f "$STATE"
+    [[ -n "${pid:-}" ]] && kill -INT "$pid" 2>/dev/null || true
+    sleep 1
+    nd_notify "Recording saved" "${file/#$HOME/~}" "media-record-symbolic"
+}
+
+if [[ -f "$STATE" ]] || [[ "${1:-}" == stop ]]; then
+    [[ -f "$STATE" ]] && stop
+    exit 0
+fi
+
+mode="${1:-region}"
+FILE="$DIR/$(date +%F_%H-%M-%S).mp4"
+monitor="$(hyprctl -j monitors | jq -r '.[] | select(.focused) | .name')"
+
+case "$mode" in
+    region) g="$(slurp -d -b '#00000066' -c '#f38ba8ff' -w 2)" || exit 0; [[ -n "$g" ]] || exit 0 ;;
+    full)   g="" ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    *) echo "Unknown mode: $mode" >&2; exit 1 ;;
+esac
+
+start_gsr() {
+    command -v gpu-screen-recorder >/dev/null || return 1
+    local target=(-w "$monitor")
+    if [[ -n "$g" ]]; then
+        # slurp "X,Y WxH" -> gsr "WxH+X+Y"
+        local xy="${g% *}" wh="${g#* }"
+        target=(-w region -region "${wh}+${xy%,*}+${xy#*,}")
+    fi
+    setsid -f gpu-screen-recorder "${target[@]}" -f 60 -a default_output -o "$FILE" >/dev/null 2>&1
+    sleep 1
+    pgrep -nx gpu-screen-recorder
+}
+
+start_wf() {
+    command -v wf-recorder >/dev/null || return 1
+    local args=(-f "$FILE" --audio)
+    if [[ -n "$g" ]]; then args+=(-g "$g"); else args+=(-o "$monitor"); fi
+    setsid -f wf-recorder "${args[@]}" >/dev/null 2>&1
+    sleep 1
+    pgrep -nx wf-recorder
+}
+
+pid="$(start_gsr || start_wf || true)"
+if [[ -z "$pid" ]]; then
+    nd_notify "Recording failed" "Install gpu-screen-recorder or wf-recorder" "dialog-error-symbolic"
+    exit 1
+fi
+echo "$pid $FILE" > "$STATE"
+nd_notify "Recording started" "Run the same shortcut again to stop" "media-record-symbolic"

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────
+#  nightdots-nightlight — warm screen at night (hyprsunset)
+#
+#  auto   on from sunset to sunrise at your location (default)
+#  on     always warm
+#  off    never
+#
+#  nightdots-nightlight set <mode> | cycle | apply | status
+#  NIGHTDOTS_NIGHT_TEMP=4500  colour temperature in Kelvin
+# ─────────────────────────────────────────────────────────────
+set -euo pipefail
+# shellcheck source=../share/nightdots/lib.sh
+source "$HOME/.local/share/nightdots/lib.sh"
+
+TEMP="${NIGHTDOTS_NIGHT_TEMP:-4500}"
+SUN="$ND_CACHE/sun"   # "HH:MM HH:MM" sunrise sunset, refreshed daily
+quiet=0
+[[ " $* " == *" --quiet "* ]] && quiet=1
+
+sun_times() {
+    if [[ ! -s "$SUN" ]] || [[ "$(date -r "$SUN" +%F)" != "$(date +%F)" ]]; then
+        local j rise set
+        j="$(curl -fsS --max-time 5 'https://wttr.in/?format=j1' 2>/dev/null || true)"
+        rise="$(jq -r '.weather[0].astronomy[0].sunrise // empty' <<<"$j" 2>/dev/null || true)"
+        set="$(jq -r '.weather[0].astronomy[0].sunset // empty' <<<"$j" 2>/dev/null || true)"
+        if [[ -n "$rise" && -n "$set" ]]; then
+            echo "$(date -d "$rise" +%H:%M) $(date -d "$set" +%H:%M)" > "$SUN"
+        elif [[ ! -s "$SUN" ]]; then
+            echo "06:00 18:00" > "$SUN"    # offline fallback
+        fi
+    fi
+    cat "$SUN"
+}
+
+is_night() {
+    local rise set now
+    read -r rise set < <(sun_times)
+    now="$(date +%H:%M)"
+    [[ "$now" > "$set" || "$now" < "$rise" ]]
+}
+
+want_on() {
+    case "$(nd_get nightlight auto)" in
+        on)  return 0 ;;
+        off) return 1 ;;
+        *)   is_night ;;
+    esac
+}
+
+apply() {
+    local want old
+    want_on && want=on || want=off
+    old="$(nd_get nightlight-active off)"
+    [[ "$want" == "$old" && "${1:-}" != force ]] && return 0
+    nd_in_hyprland || return 0
+    pgrep -x hyprsunset >/dev/null || { setsid -f hyprsunset >/dev/null 2>&1; sleep 0.5; }
+    if [[ "$want" == on ]]; then
+        hyprctl hyprsunset temperature "$TEMP" >/dev/null 2>&1 || true
+    else
+        hyprctl hyprsunset identity >/dev/null 2>&1 || true
+    fi
+    nd_set nightlight-active "$want"
+    (( quiet )) || nd_notify "Night light: $(nd_get nightlight auto)" "Currently $want" "night-light-symbolic"
+}
+
+case "${1:-status}" in
+    set)
+        case "${2:-}" in auto|on|off) ;; *) echo "Modes: auto on off" >&2; exit 1 ;; esac
+        nd_set nightlight "$2"; apply force ;;
+    cycle)
+        case "$(nd_get nightlight auto)" in auto) n=on ;; on) n=off ;; *) n=auto ;; esac
+        nd_set nightlight "$n"; apply force ;;
+    apply)  apply ;;
+    status) echo "$(nd_get nightlight auto) $(nd_get nightlight-active off)" ;;
+    sun)    sun_times ;;
+    -h|--help) sed -n '2,12p' "$0" ;;
+    *) echo "Unknown command (see --help)" >&2; exit 1 ;;
+esac

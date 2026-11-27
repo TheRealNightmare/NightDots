@@ -1,6 +1,7 @@
 # NightDots — official repo packages (one per line, # = comment)
 
 # Base tools
+pacman-contrib
 mesa
 vulkan-icd-loader
 pciutils
@@ -23,15 +24,30 @@ qt5-wayland
 qt6-wayland
 
 # Desktop pieces
-swaybg
-rofi
+awww
+hyprsunset
 grim
 slurp
+satty
 wl-clipboard
 cliphist
+wtype
 brightnessctl
 playerctl
 libnotify
+xdg-user-dirs
+power-profiles-daemon
+
+# Live wallpaper + media tools (mpvpaper itself is in aur.txt)
+mpv
+ffmpeg
+imagemagick
+socat
+jq
+
+# Screen recording (gpu-screen-recorder is the fast path, wf-recorder the fallback)
+gpu-screen-recorder
+wf-recorder
 
 # Audio / network / bluetooth
 pipewire
@@ -73,10 +89,11 @@ dart-sass
 thunar
 gvfs
 
-# Login screen
+# Login screen (custom NightDots QML theme; X11 greeter is the most reliable)
 sddm
 qt6-svg
 qt6-declarative
+xorg-server
 
 # Fonts / icons / theme
 ttf-jetbrains-mono-nerd

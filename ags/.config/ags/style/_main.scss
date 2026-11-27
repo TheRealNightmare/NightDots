@@ -14,6 +14,7 @@ $accent: #8839ef !default;
 $blue: #1e66f5 !default;
 $green: #40a02b !default;
 $peach: #fe640b !default;
+$red: #d20f39 !default;
 $on-accent: #eff1f5 !default;
 
 * {
@@ -312,5 +313,170 @@ window.QuickSettings {
       .body { color: $subtext0; }
       .actions { margin-top: 8px; button { background: $base; padding: 6px; } }
     }
+  }
+}
+
+// ── Bar: recording pill ─────────────────────────────────────
+window.Bar .recording {
+  background: $red;
+  color: $on-accent;
+  font-weight: bold;
+  image, label { color: $on-accent; }
+}
+
+// ── Quick settings additions ────────────────────────────────
+window.QuickSettings {
+  .avatar { border-radius: 999px; }
+
+  .actions-row button {
+    padding: 8px 2px;
+    background: $mantle;
+    font-size: 10px;
+    &:hover { background: $accent; color: $on-accent; image, label { color: $on-accent; } }
+  }
+}
+
+// ── OSD ─────────────────────────────────────────────────────
+window.OSD {
+  background: transparent;
+
+  .osd-box {
+    padding: 14px 20px;
+    border-radius: 999px;
+    background: color.change($base, $alpha: 0.95);
+    border: 1px solid $surface0;
+    color: $text;
+    box-shadow: 0 6px 24px color.change($crust, $alpha: 0.35);
+  }
+  image { color: $accent; }
+  .pct { font-weight: bold; }
+
+  levelbar block {
+    min-height: 8px;
+    border-radius: 4px;
+    border: none;
+    &.filled { background: $accent; }
+    &.empty { background: $surface0; }
+  }
+}
+
+// ── Shared picker windows (wallpapers, overview, cheatsheet, emoji, clipboard) ──
+window.Picker {
+  background: transparent;
+
+  .picker-box {
+    padding: 16px;
+    border-radius: 20px;
+    background: color.change($base, $alpha: 0.96);
+    border: 2px solid $accent;
+    color: $text;
+    box-shadow: 0 10px 32px color.change($crust, $alpha: 0.4);
+  }
+
+  .title { font-weight: bold; font-size: 15px; }
+  .hint { color: $subtext0; padding: 12px; }
+
+  entry.search {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: none;
+    background: $mantle;
+    color: $text;
+    font-size: 14px;
+    caret-color: $accent;
+  }
+
+  button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 10px;
+    color: $text;
+    &:hover, &:focus { background: $surface0; }
+  }
+
+  .chip {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    background: $mantle;
+    &:hover { background: $accent; image { color: $on-accent; } }
+  }
+}
+
+// Wallpaper picker
+window.Wallpapers {
+  button.wall {
+    padding: 6px;
+    border-radius: 14px;
+    picture { border-radius: 10px; }
+    .name { font-size: 11px; color: $subtext0; }
+    .badge {
+      padding: 0 6px;
+      border-radius: 6px;
+      background: $red;
+      color: $on-accent;
+      font-size: 9px;
+      font-weight: bold;
+    }
+    &:hover { background: $surface0; outline: 2px solid $accent; }
+  }
+}
+
+// Workspace overview
+window.Overview {
+  background: color.change($crust, $alpha: 0.35);
+
+
+  button.ws-card {
+    padding: 0;
+    border-radius: 16px;
+    background: $mantle;
+    &.empty { opacity: 0.55; }
+    &:hover { background: $surface0; opacity: 1; }
+  }
+  box.ws-card {
+    padding: 12px;
+    border-radius: 16px;
+    border: 2px solid transparent;
+    &.focused { border-color: $accent; }
+  }
+  .ws-num { font-size: 20px; font-weight: bold; color: $accent; }
+  .ws-count { font-size: 11px; color: $subtext0; }
+  .ws-client { font-size: 12px; }
+  .ws-more { font-size: 11px; color: $subtext0; }
+}
+
+// Cheatsheet
+window.Cheatsheet {
+  .bind-row { padding: 3px 0; }
+  .keys {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: $mantle;
+    color: $accent;
+    font-weight: bold;
+    font-size: 12px;
+  }
+  .desc { font-size: 12px; }
+}
+
+// Emoji
+window.Emoji {
+  button.emoji {
+    min-height: 44px;
+    padding: 0;
+    label { font-size: 24px; font-family: "Noto Color Emoji", sans-serif; }
+  }
+}
+
+// Clipboard
+window.Clipboard {
+  button.clip {
+    padding: 8px 10px;
+    background: $mantle;
+    label { font-size: 12px; }
+    &:hover { background: $surface0; }
   }
 }

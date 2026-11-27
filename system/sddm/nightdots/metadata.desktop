@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=NightDots
+Description=NightDots login screen (Catppuccin Latte / Mocha)
+Author=Mirazul Islam Nahid
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=nightdots
+Theme-API=2.0
+QtVersion=6

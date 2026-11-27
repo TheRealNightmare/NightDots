@@ -1,20 +1,20 @@
 # NightDots
 
-My Arch Linux + Hyprland rice: **Catppuccin Latte** (light) with a one-key switch to **Mocha** (dark), an **AGS** shell (bar, launcher, notifications, quick settings), **Kitty + zsh + starship**, and Vim-style keybinds.
-One repo, three machines: **desktop**, **laptop**, **VM**. The installer detects the machine type and the GPU, then sets up drivers and per-machine config.
+My Arch Linux + Hyprland rice: **Catppuccin Latte** (light) with a one-key switch to **Mocha** (dark), a full **AGS** shell, live **video wallpapers**, a custom **lock screen** and **login screen**, and Vim-style keybinds.
+One repo, three machines: **desktop**, **laptop**, **VM**. The installer detects the machine type and GPU, installs the right drivers, and tunes effects to the hardware.
 
 | Piece | Choice |
 |---|---|
 | Compositor | Hyprland 0.55+ (Lua config) |
-| Bar | AGS v3 / Astal (TypeScript, GTK4) |
+| Shell UI | AGS v3 / Astal: bar, launcher, notifications, quick settings, OSD, overview, cheatsheet, emoji, clipboard, wallpaper picker |
 | Terminal / shell | Kitty + zsh + starship |
-| Launcher | AGS (rofi kept for clipboard history) |
-| Notifications | AGS popups (AstalNotifd) |
-| Lock / idle | hyprlock + hypridle |
-| Login | SDDM + Catppuccin Latte |
+| Wallpapers | awww (animated transitions) + mpvpaper (video), picker in AGS |
+| Lock / idle | hyprlock (big clock, weather, now playing) + hypridle |
+| Login | SDDM with a custom NightDots QML theme |
+| Night light | hyprsunset, sunset → sunrise at your location |
+| Screenshots / recording | grim + slurp + satty / gpu-screen-recorder (wf-recorder fallback) |
 | Editor | Neovim (lazy.nvim, LSP via Mason) + VS Code |
 | Browser | Brave |
-| Quick settings | AGS panel: Wi-Fi, Bluetooth, DND, volume, mic, brightness, media, power, notification history |
 | Theme | Catppuccin Latte (light) ↔ Mocha (dark), accent Mauve |
 
 ## Install
@@ -32,74 +32,78 @@ reboot
 The installer:
 
 1. Detects the machine: **vm** if virtualised, **laptop** if a battery exists, otherwise **desktop**.
-2. Detects the GPU with `lspci`: **nvidia**, **hybrid** (integrated + NVIDIA), **amd**, **intel** or **none**.
-3. Installs packages from `packages/`, the matching GPU drivers and the AUR packages (sets up `paru` if needed).
-4. For NVIDIA: installs `nvidia-open-dkms` + headers, enables `nvidia_drm modeset=1`, adds early KMS to mkinitcpio and rebuilds the initramfs.
-5. Backs up any existing configs to `~/.nightdots-backup/<date>/`, then links everything into `~` with GNU Stow.
-6. Links `~/.config/hypr/host.lua` and `gpu.lua` to the right profile, sets zsh as your login shell, and sets up SDDM and the light GTK theme.
-
-Override detection if needed:
+2. Detects the GPU with `lspci`: **nvidia**, **hybrid** (integrated + NVIDIA), **amd**, **intel** or **none**, and installs matching drivers. For NVIDIA: `nvidia-open-dkms`, headers, `nvidia_drm modeset=1`, early KMS.
+3. Installs packages from `packages/` and the AUR (sets up `paru` if needed).
+4. Applies safe system tweaks: parallel pacman downloads, SSD TRIM timer, package-cache cleanup, power profiles.
+5. Backs up existing configs to `~/.nightdots-backup/<date>/`, links everything into `~` with GNU Stow, and removes stale links.
+6. Installs the login theme, sets zsh as your shell, and keeps your chosen theme, wallpaper and avatar.
 
 ```bash
-./install.sh --host desktop --gpu nvidia
-./install.sh --no-packages        # only re-link dotfiles
+./install.sh --host desktop --gpu nvidia   # override detection
+./install.sh --no-packages                 # only re-link dotfiles
 ```
 
 ## Keybinds
 
-`Super` is the main modifier.
+`Super` is the main modifier. **`Super + /` shows all of these on screen**, read live from Hyprland.
 
 | Keys | Action |
 |---|---|
 | `Super + T` / `Super + Return` | Kitty |
-| `Super + B` | Brave |
-| `Super + C` | VS Code |
-| `Super + E` | Thunar |
-| `Super + Space` | App launcher (type, `Enter` to launch, `Esc` to close) |
+| `Super + B` / `C` / `E` | Brave / VS Code / Thunar |
+| `Super + Space` | App launcher |
 | `Super + A` | Quick settings + notification history |
-| `Super + Shift + T` | Switch light ↔ dark theme |
+| `Super + W` | Workspace overview (click or press 1–0) |
+| `Super + /` | Keybind cheatsheet |
+| `Super + .` | Emoji picker (types the emoji into the focused window) |
+| `Super + Shift + V` | Clipboard history |
+| `Super + Shift + W` | Wallpaper picker |
+| `Super + Ctrl + W` | Random wallpaper |
+| `Super + Shift + T` | Light ↔ dark theme |
+| `Super + N` | Night light: auto → on → off |
+| `Super + Shift + G` | Gaming mode on/off |
 | `Super + Escape` | Lock screen |
+| `Print` | Screenshot an area (saved + copied) |
+| `Shift + Print` / `Alt + Print` | Screenshot the screen / the active window |
+| `Ctrl + Print` | Screenshot an area and annotate it (satty) |
+| `Super + Alt + R` | Record an area (press again to stop) |
+| `Super + Alt + Shift + R` | Record the whole screen (press again to stop) |
 | `Super + Q` | Close window |
-| `Super + F` | Fullscreen |
-| `Super + V` | Toggle floating |
-| `Super + O` | Toggle split direction |
+| `Super + F` / `V` / `P` / `O` | Fullscreen / float / pseudo-tile / split direction |
 | `Super + H/J/K/L` (or arrows) | Focus window |
 | `Super + Shift + H/J/K/L` | Move window |
 | `Super + R`, then `H/J/K/L` | Resize mode (`Esc` to leave) |
-| `Super + 1…0` | Go to workspace |
-| `Super + Shift + 1…0` | Move window to workspace |
+| `Super + 1…0` / `Super + Shift + 1…0` | Go to / move window to workspace |
 | `Super + Tab` / `Shift + Tab` | Next / previous workspace |
-| `Super + S` | Scratchpad |
-| `Super + Shift + S` | Send window to scratchpad |
-| `Super + Shift + V` | Clipboard history |
+| `Super + S` / `Super + Shift + S` | Scratchpad / send window to it |
 | `Super + Shift + R` | Restart AGS |
 | `Super + Shift + E` | Exit Hyprland |
-| `Print` | Screenshot a region to the clipboard |
-| `Shift + Print` | Full screenshot to `~/Pictures/Screenshots` |
 | `Super + drag` | Move (left button) / resize (right button) |
 
-Change apps at the top of `hypr/.config/hypr/modules/keybinds.lua`.
+Change apps at the top of `hypr/.config/hypr/modules/keybinds.lua`. Every bind has a description, which the cheatsheet shows.
 
-## Layout
+## Wallpapers (static + live)
 
-```
-NightDots/
-├── hypr/.config/hypr/
-│   ├── hyprland.lua           # entry point, requires the modules below
-│   ├── modules/               # colors, env, look, input, rules, keybinds, autostart
-│   ├── hosts/                 # desktop.lua, laptop.lua, vm.lua   (monitors, scaling)
-│   ├── gpu/                   # nvidia.lua, hybrid.lua, generic.lua (driver env vars)
-│   ├── hyprlock.conf          # colours from themes/hyprlock-{latte,mocha}.conf
-│   └── hypridle.conf
-├── ags/.config/ags/           # app.ts, widget/*.tsx, style/_main.scss + latte.scss / mocha.scss
-├── kitty/  zsh/  starship/  tmux/  nvim/  rofi/  wallpapers/
-├── scripts/.local/bin/        # nightdots-theme
-├── system/sddm/               # copied to /etc, not stowed
-├── packages/                  # pacman.txt, aur.txt, gpu-*.txt, vm.txt
-└── install.sh
+Put images (`png jpg webp gif`) or videos (`mp4 webm mkv mov`) in **`~/Pictures/Wallpapers`**. Then use the picker (`Super + Shift + W`) or:
+
+```bash
+nightdots-wall set ~/Pictures/Wallpapers/rain.mp4   # live wallpaper
+nightdots-wall set ~/Pictures/Wallpapers/city.jpg   # image, animated "grow" transition
+nightdots-wall random                               # Super+Ctrl+W
+nightdots-wall default                              # theme default (follows light/dark)
 ```
 
-Each top-level folder is a Stow package that mirrors `~`, so `kitty/.config/kitty/kitty.conf` becomes `~/.config/kitty/kitty.conf`. After you edit a file in the repo the change is live, because `~` only holds symlinks.
+- Video wallpapers play muted with hardware decoding. They **pause automatically** when a fullscreen window covers them, in battery-saver mode, and in gaming mode.
+- A still frame of the current wallpaper is used for the lock screen and the login screen.
+- Wallpapers stay out of git; only the two default stills ship with the repo.
+
+## Lock screen and login screen
+
+Both share one design: blurred wallpaper, time-of-day greeting, a big clock, date and weather (location detected automatically), your avatar, and a pill-shaped password field. The lock screen also shows what's playing (cover art + title), battery level and keyboard layout.
+
+- **Avatar:** defaults to the NightDots moon. Use your own photo with `nightdots-avatar ~/photo.jpg`; it's cut into a circle and used everywhere, including the login screen. Run `nightdots-avatar default` to go back.
+- **Preview the login screen** without logging out: `sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/nightdots`
+- Light/dark mode and the wallpaper sync to the login screen automatically.
 
 ## Light / dark theme
 
@@ -109,17 +113,51 @@ nightdots-theme mocha      # dark
 nightdots-theme latte      # light
 ```
 
-The choice is saved in `~/.config/nightdots/theme` and every app reads it: Hyprland borders, the AGS shell, Kitty, tmux, rofi, hyprlock, the wallpaper and GTK apps switch right away. The starship prompt and Neovim pick it up in the next terminal you open.
+Hyprland borders, the AGS shell, Kitty, tmux, hyprlock, the login screen, the default wallpaper and GTK apps switch right away. The starship prompt and Neovim pick it up in the next terminal you open.
+
+## Performance modes
+
+| Mode | What it does |
+|---|---|
+| **auto** (default) | `normal` on AC power, `saver` on battery; switches by itself |
+| **normal** | Blur, shadows, animations, live wallpaper |
+| **saver** | No blur/shadows/animations, video wallpaper paused, power-saver profile |
+| **gaming** | Saver + no gaps or rounding, screen tearing allowed for games, performance profile |
+
+Switch from quick settings (Performance tile), `Super + Shift + G` for gaming, or `nightdots-perf set <mode>`.
+
+## Night light
+
+`nightdots-nightlight` warms the screen (4500 K) from sunset to sunrise at your location (sun times from wttr.in, refreshed daily). Modes are **auto / on / off**: use `Super + N` or the quick-settings tile. Set `NIGHTDOTS_NIGHT_TEMP` to change the warmth.
+
+## Layout
+
+```
+NightDots/
+├── hypr/.config/hypr/
+│   ├── hyprland.lua           # entry point
+│   ├── modules/               # colors, state, env, look (perf-aware), input, rules, keybinds, autostart
+│   ├── hosts/                 # desktop.lua, laptop.lua, vm.lua   (monitors, scaling)
+│   ├── gpu/                   # nvidia.lua, hybrid.lua, generic.lua
+│   ├── hyprlock.conf          # colours from themes/hyprlock-{latte,mocha}.conf
+│   └── hypridle.conf
+├── ags/.config/ags/           # app.ts, widget/*.tsx, lib/, data/emoji.tsv, style/ + latte/mocha.scss
+├── scripts/.local/bin/        # nightdots-{theme,wall,avatar,lockinfo,perf,nightlight,daemon,shot,record,brightness}
+├── kitty/  zsh/  starship/  tmux/  nvim/  wallpapers/
+├── system/sddm/               # NightDots login theme (QML) + SDDM config, copied to /usr/share and /etc
+├── packages/                  # pacman.txt, aur.txt, gpu-*.txt, vm.txt
+└── install.sh
+```
+
+Each top-level folder is a Stow package that mirrors `~`. Your settings (theme, wallpaper, perf mode, night light) live in `~/.config/nightdots/`; generated files (stills, thumbnails, weather) in `~/.cache/nightdots/`.
 
 ## Testing in a VM (QEMU/KVM)
 
 Use QEMU/KVM with virt-manager. VirtualBox's 3D support is too weak for Hyprland.
 
-- Firmware **UEFI**, 4 vCPUs, 6 GB RAM, 60 GB qcow2 disk
-- Video **Virtio** with **3D acceleration**; Display **Spice**, listen type **None**, **OpenGL** on
+- Firmware **UEFI**, 4 vCPUs, 6 GB RAM, 60 GB qcow2 disk, Video **Virtio** with **3D acceleration**
+- On an NVIDIA host, use Spice with GL off plus a separate `egl-headless` display on the NVIDIA render node (see the project notes)
 - Take a snapshot after the base Arch install, then test `install.sh` against that clean snapshot
-
-`hosts/vm.lua` turns off hardware cursors (otherwise the cursor disappears on virtio-gpu) and lowers blur passes.
 
 ## Hybrid GPUs
 
@@ -128,8 +166,10 @@ If an external monitor wired to the NVIDIA GPU stays black, set `AQ_DRM_DEVICES`
 
 ## Roadmap
 
-- [x] AGS app launcher (replaces rofi)
-- [x] AGS notification popups (replaces mako)
-- [x] Notification history + do-not-disturb
-- [x] Quick settings: Wi-Fi, Bluetooth, volume, brightness, media, power menu
-- [x] Theme switcher (Latte ↔ Mocha)
+- [x] AGS bar, launcher, notifications, quick settings
+- [x] Light/dark theme switcher
+- [x] Live video wallpapers + picker + animated transitions
+- [x] Lock screen (clock, weather, now playing) and custom login theme
+- [x] OSD, screenshots with annotation, screen recording
+- [x] Performance modes (auto battery saver, gaming), night light
+- [x] Workspace overview, keybind cheatsheet, emoji and clipboard pickers
