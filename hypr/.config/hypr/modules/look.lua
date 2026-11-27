@@ -39,8 +39,6 @@ hl.config({
             size = 6,
             passes = 3,
             vibrancy = 0.17,
-            new_optimizations = true,
-            xray = false,
         },
     },
 
@@ -51,7 +49,6 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo = true,
-        vfr = true,                    -- don't redraw when nothing changes (saves power)
     },
 })
 
